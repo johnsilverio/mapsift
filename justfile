@@ -10,6 +10,14 @@
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+# TRAP: on Windows a bare `bash` resolves to the WSL launcher in System32 from PowerShell or cmd,
+# which runs the recipe in a distro that has no docker. Git for Windows' bash is named by path.
+set windows-shell := ["C:/Program Files/Git/bin/bash.exe", "-euo", "pipefail", "-c"]
+
+# TRAP: Git Bash rewrites an argument that looks like a POSIX path into a Windows one, so a
+# container path such as /schema arrives as C:\Program Files\Git\schema. A no-op on Linux.
+export MSYS_NO_PATHCONV := "1"
+
 compose := "docker compose -f infra/compose.yaml --env-file infra/.env"
 
 # Every one-shot run carries CI=1, and it is load-bearing rather than cosmetic. The Angular
@@ -32,7 +40,7 @@ run := compose + " run --rm --no-deps -e CI=1"
 # committed file (ADR-0009 section 2).
 schema := "libs/core/schema/envelope.schema.json"
 emit-schema := run + " -T core cargo run --locked --quiet --bin emit-envelope-schema"
-codegen := run + " -T --volume " + justfile_directory() + "/libs/core/schema:/schema:ro api" + \
+codegen := run + " -T --volume '" + justfile_directory() + "/libs/core/schema:/schema:ro' api" + \
     " datamodel-codegen --input /schema/envelope.schema.json --input-file-type jsonschema" + \
     " --output mapsift/sync/envelope.py --output-model-type pydantic_v2.BaseModel" + \
     " --target-python-version 3.13 --use-annotated --use-union-operator --use-title-as-name" + \
