@@ -305,7 +305,7 @@ work. Compose files stay on the OCI-standard surface, so a Podman host runs them
 | What | Version | Note |
 |---|---|---|
 | Docker or Podman, with compose | current | With `just`, the only hard host requirement for running |
-| `just` | current | The command runner every recipe below goes through (`dnf install just`) |
+| `just` | current | The command runner every recipe below goes through (`dnf install just`, or `winget install Casey.Just`) |
 | Python | **3.13** | Capped by Celery, see the gotcha above. Lives in the image, not on your host |
 | uv | **0.12.1** | Packaging, locking, and the interpreter itself. Still pre-1.0, so pinned exactly |
 | Django | **5.2 LTS** | Security-supported to April 2028, with one planned migration to 6.2 LTS |
@@ -318,6 +318,10 @@ Rust comes from `rustup`; uv installs from its own installer and then manages th
 you do not need a system Python matching the pin. Every version above is surveyed with its date and its
 particularity in [`specs/dependencies.md`](specs/dependencies.md), which is the only place a version is
 allowed to be asserted from.
+
+**On Windows** the same commands run from PowerShell or from Git Bash, given Docker Desktop on the WSL 2
+backend, Git for Windows at its default path, and `just` (`winget install Casey.Just`). The tree checks out
+with LF line endings on every host through `.gitattributes`, because it is mounted into Linux containers.
 
 <br>
 
@@ -368,7 +372,9 @@ deployment target, and the images it will build are the ones already in `infra/d
 ## How the project evolves
 
 Mapsift is a **closed-scope, non-MVP product**, built point by point to completion. "Ship it sooner" is not an
-architectural argument here, and release ordering deliberately lives outside the specs.
+architectural argument here, and release ordering deliberately lives outside the specs. Delivery speed is a
+goal of the process and never of the architecture: it is bought by how the work runs, never by cutting scope
+or bending an invariant.
 
 ### The authority chain
 
@@ -411,7 +417,7 @@ primary source.
 
 ### Test-first, in two windows
 
-Red, Green, Refactor, always, split across two clean-context windows. One writes the failing tests as
+Red, Green, Refactor, always, split across two clean-context windows wherever the lane requires them. One writes the failing tests as
 behaviour and never sees the implementation. The other implements the minimum to green, using those tests as a
 contract authored by someone else, and **may not edit a test to make it pass**. Design happens in the refactor
 step, under green.
@@ -421,6 +427,12 @@ Assert behaviour, never implementation, so a test changes only when a requiremen
 matter most: conflict resolution, tenant resolution, geometry math, the metric frames, validation. **If a piece
 of logic can only be tested with the network, a live database, or a large raster, it was factored wrong.** Pull
 the decision out of the effect instead of reaching for a heavier harness.
+
+**How much of that a task carries follows its risk.** A change on the moral line or under the isolation wall
+carries all of it and a person merges it. Product behaviour with a contract keeps the two windows and sheds
+the ceremony around them. Work whose only contract is an observable result runs in one window, and only
+where an executable check of that result exists. Tasks on disjoint files run in parallel, each in a worktree
+of its own. The table is in [ADR-0008](specs/adr/0008-development-workflow-and-tracking.md).
 
 The full method is [`specs/testing.md`](specs/testing.md), and it is required reading before any test or any
 code.

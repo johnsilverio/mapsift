@@ -1,6 +1,6 @@
 # Mapsift Foundation
 
-> **Status:** living document, foundation v0.19 (2026-09-17). Supersedes v0.18.1; revisions in section 15.
+> **Status:** living document, foundation v0.20 (2026-12-29). Supersedes v0.19; revisions in section 15.
 > **Authority:** this is the single source of truth for Mapsift. Every other document
 > (PRD, ADRs, per-task specs, CLAUDE.md constraints, Linear issues) derives from this
 > file and must not contradict it. When a derived document and this file disagree, this
@@ -33,7 +33,11 @@ Three kinds of statement appear here, and they are not equal:
 - **Invariants** (section 11) are properties that must always hold. They become pass/fail
   acceptance tests in the PRD. Breaking one is a regression, not a tradeoff.
 - **Open questions** (section 13) are explicitly *not* decided. Some are gated behind a
-  spike with an exit criterion. Do not invent answers to these; flag them.
+  spike with an exit criterion. Do not invent answers to these; flag them. **The person an open question
+  belongs to may give it a provisional default so that building does not wait on it (v0.20):** the default is
+  theirs and never an agent's, it is recorded as dated data rather than as a literal in code, it is marked
+  provisional where the question is logged, and nothing attested to a third party rests on it until the
+  question closes.
 
 #### Scope policy: what this document decides, and what it does not
 
@@ -42,8 +46,10 @@ behind each choice. Mapsift is a **closed-scope, non-MVP product**: the full sco
 to completion. Release versioning, delivery order, and roadmap are deliberately **out of scope here** and
 live elsewhere (a backlog or roadmap, once a versioning scheme is chosen). Two consequences a future reader
 must respect: do not reintroduce release-phase reasoning ("ship this part first") into the foundation, and
-do not use "cut it to ship sooner" as an architectural argument, because shipping sooner is not a goal of
-this product. KISS still governs, but the rule is **the simplest thing that actually solves the real
+do not use "cut it to ship sooner" as an architectural argument. **Delivery speed is a goal of the process
+and never of the architecture (revised v0.20):** finishing the closed scope soon is wanted, and it is bought
+by changing how the work runs (section 14), never by cutting scope, bending an invariant, or thinning the
+rigour a legal-weight path carries. KISS still governs, but the rule is **the simplest thing that actually solves the real
 problem**, not the simplest thing that proves a thesis fastest. Where this document marks a technical
 **gate** (a boundary crossed when a measured condition is met, such as the tiling gate in section 6), that
 is an architectural decision, not a release phase.
@@ -1978,13 +1984,26 @@ covered domain is not scope creep.
 ## 14. Development method
 
 Mapsift is built **test-first**. The canonical testing spec (`specs/testing.md`) governs the discipline; the
-essentials: Red, Green, Refactor, always, in two clean-context windows (one writes the failing tests as
-behavior, the other implements the minimum to green using those tests as a contract); test behavior, not
+essentials: Red, Green, Refactor, in two clean-context windows wherever the lane below requires them (one
+writes the failing tests as behavior, the other implements the minimum to green using those tests as a
+contract); test behavior, not
 implementation; **separate decisions (pure) from effects (I/O)**, where the decisions (sync conflict
 resolution, tenant/permission resolution, geometry math, spectral indices, config merge, validation) are
 pure functions over plain data and carry the bulk of the tests, and the effects sit behind narrow interfaces
 with a real adapter and a test fake. If a piece of logic can only be tested with the network, a live PostGIS,
 or a large raster, it was factored wrong.
+
+**The rigour a change carries follows its risk, in three lanes (v0.20).** The change sets the lane, never the
+author and never the hurry, and a doubt resolves upward. **Critical** is a change that touches an invariant of
+section 11 whose breach loses, leaks or misattributes work (I1 to I4 and I8 to I11), a metric frame, legal
+weight, or anything that reads or writes under the isolation wall: it carries the two windows and the full
+review, and a person merges it. **Standard** is product behaviour with a contract: it keeps the two windows,
+because a tester independent of the implementer is what keeps a test a specification, and it sheds the
+ceremony around them. **Fast** is work whose only contract is an observable result (interface chrome, the
+design system, infrastructure, generated artifacts, documentation): one window, **and only where an executable
+check of that result exists**, because a fast path with no verifier is not fast, it is unverified. Work on
+disjoint files runs **in parallel**. The mechanics of the lanes and of parallel work are the workflow ADR's
+and are not restated here.
 
 **Tracking:** git owns the contract (this document, ADRs, per-task specs, what the agent reads to implement);
 the issue tracker owns execution state (status, assignee, discussion); the task ID bridges them and carries no
@@ -2347,6 +2366,36 @@ state, so the two never diverge. The procedure lives in the project's tracking s
     constitution, where it still read as a costed consequence of a closed decision. It now carries its own
     warning: no source, no date, illustration only, and Hort is the real evidence while not measuring the
     cross-runtime boundary at all.
+- **2026-12-29, foundation v0.20 (delivery speed becomes a goal of the process, and rigour follows risk).** A
+  method round, ruled by the owner on a measurement: 309 commits reached `main` between 2026-08-01 and
+  2026-09-25, 196 of them documentation; issues finished per week fell from 13 to between 1 and 2; and no
+  commit reached `main` for the three months after. The typing was never the wait. The wait was the loop
+  around it: one task at a time, the full protocol on every task whatever it touched, and a ruling asked for
+  before each window. **No invariant, no closed decision and no part of the scope changes in this round.**
+  - **Revised (scope policy):** the sentence "shipping sooner is not a goal of this product" is replaced.
+    Delivery speed is a goal of the **process** and never of the architecture, so "cut it to ship sooner"
+    stays refused as an architectural argument exactly as before, and the closed, non-MVP scope stands.
+  - **Revised (section 14):** two windows "always" becomes two windows where the lane requires them. Three
+    lanes are named, critical, standard and fast, set by what the change touches. The independent tester is
+    kept in critical and in standard, which is the part of the method the evidence supports; the fast lane is
+    one window and is conditional on an executable check of its result existing.
+  - **Added (the reading guide to open questions):** the owner of an open question may give it a provisional
+    default, recorded as dated data and marked provisional, so that building does not wait on a value.
+    Nothing attested to a third party rests on one. This does not close any question, and it does not license
+    an agent to supply the value.
+  - **Checked before deciding:** the sibling repository this method was ported from made the same diagnosis on
+    2026-11-11 and measured 21 and 19 issues in the two weeks after, against 2 to 10 before, with nothing
+    deployed to judge quality by. The published record of agent-built software supports a fast first version
+    where an executable oracle exists and does not support "done" in days. Sources and dates are in
+    `specs/delivery-plan.md`, which was the proposal and is now the plan.
+  - **What this costs:** an agent is the last gate on non-critical code; a batched ruling misses decisions that
+    surface mid-wave; parallel work spends money in bursts. More than half of the scope is critical by the
+    definition above, so the lanes buy less here than the parallelism does.
+  - **Fan-out:** ADR-0008 takes dated amendments in sections 2, 4 and 8 (the lanes, the waves, who merges, the
+    batched ruling); `specs/testing.md` section 1 names the lanes; `CLAUDE.md` moves its version pointers and
+    its process digest; the `orchestrate` skill follows; `README.md`, `specs/index.md` and `specs/log.md` get
+    their lines. **Not re-read against this version:** the PRD and every ADR other than ADR-0008, whose
+    authority lines therefore do not move.
 - **2026-09-17, foundation v0.19 (the per-client cursor counts what the server decided, so a refusal cannot
   stall a stream).** A one-change round, opened by a defect found at the MAP-66 review and reproduced: the
   refusals this product is adding to protect legal-weight geometry (PRD T5.2, M9) refuse a whole batch, and a

@@ -253,6 +253,11 @@ A bare "section N" always means the foundation unless it is written as "PRD sect
   truth; the foundation's changelog is. *Reworded 2026-08-14, where this line enumerated the changelog plus
   the closed decisions and therefore described two of the four types in use, the same staleness the file's
   header carried; a pointer is what stops it recurring.*
+- **`delivery-plan.md`** — the plan the owner ruled on 2026-12-29, and **not where its decisions live**: the
+  measured throughput of the loop, the research on agent-driven delivery read against it, the PRD scope as 38
+  work packages with their status, dependencies, lane and blocker, the wave order, and the eight verdicts with
+  the document each was registered in (foundation v0.20, ADR-0008). It also holds the per-wave spending
+  ceiling, which is unset. Below the ADRs in authority.
 - **`market-reserarch.md`** — the internal market-research document that defines the MC-xx codes the specs use
   in place of competitor names. Internal by nature and kept out of version control (the on-disk filename
   carries the historical misspelling `reserarch`, referenced as-is by the foundation and CLAUDE.md).
@@ -301,7 +306,9 @@ A bare "section N" always means the foundation unless it is written as "PRD sect
   - **`adr/0008-development-workflow-and-tracking.md`** — the working method as one decision: git owns the
     contract and Linear owns execution state bridged by the task identifier, what may become an issue and what
     one issue is, the personal-workspace team structure with its labels, the two-window protocol under an
-    orchestrator with sequential dispatch (the method itself stays in `specs/testing.md` section 1), the rule
+    orchestrator with sequential dispatch inside a task (the method itself stays in `specs/testing.md` section 1),
+    **and since 2026-12-29 the three lanes that set how much of it a task carries, the batched ruling per wave,
+    who merges, and the waves of parallel task orchestrators with the four facts that open them**, the rule
     that a skill injects the spec it depends on, the one-pull-request rule for crossing changes, the refusal
     of autonomous issue-to-pull-request automation with its reopening gate, and worktrees for parallel work.
     **Section 4 gained the two dispatch modes on 2026-08-10** and section 7 was scoped rather than reversed
