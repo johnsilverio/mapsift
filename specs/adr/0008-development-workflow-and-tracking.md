@@ -1,10 +1,12 @@
 # ADR-0008: Development workflow and tracking
 
-> **Status:** accepted 2026-08-05, ratified by the owner.
+> **Status:** accepted 2026-08-05, ratified by the owner. **Amended 2026-12-29**, ruled by the owner: the
+> lanes (sections 2 and 4), the batched ruling and who merges (section 4), the waves (section 8).
 > **Authority:** derives from foundation v0.17 section 14 (the development method) and section 15 (decision
 > log and revisions), from `specs/testing.md` section 1 (the two-window protocol, its prompt contract in 1.1
 > and task sizing in 1.2), and from the `CLAUDE.md` "Process & tracking" digest. Where this ADR and the
-> foundation disagree, the foundation wins.
+> foundation disagree, the foundation wins. **The amendments of 2026-12-29 were read against foundation v0.20,
+> its scope policy and its section 14, and against nothing else in that version.**
 
 ## Context
 
@@ -37,6 +39,15 @@ behaviour, one requirement, one pull request**, written as an outcome; acceptanc
 requirement, never invented at creation time. No estimates and no story points; priority orders and never
 promises a date. A spike is its own project with its gate as the exit criterion. The assembled task lives in
 git at `specs/tasks/MAP-<n>-<slug>.md`, written at pickup rather than at backlog creation.
+
+> **Amended (2026-12-29, ruled by the owner; foundation v0.20 section 14): an issue carries a lane, and the
+> lane decides what artifact carries the task.** The lane is assigned at pickup, written on the issue's first
+> line and in the task spec's first line, and a doubt resolves upward. Section 4's note of the same date
+> defines the three. **Critical** keeps the task spec in its full shape and the adversarial read before
+> Window A (section 9, change 2). **Standard** cuts the spec to three blocks, its trace (the requirement and
+> the invariants it cites), its scope fence (what is out, and the files a window may not touch), and its
+> done; nothing is transcribed, so the pre-dispatch read has nothing to compare and is not run. **Fast** has
+> no task spec: the issue is the contract.
 
 ### 3. The structure in Linear
 
@@ -92,6 +103,49 @@ Progress, an opened pull request to In Review, a merge to Done.
 > stack rule meets it only after it opens a file in that stack. The root `CLAUDE.md` **is** inherited, so
 > tier 0 survives isolation and a prompt saying it loads on its own is telling the truth.
 
+> **Amended (2026-12-29, ruled by the owner; foundation v0.20 section 14): the protocol a task carries
+> follows its risk, in three lanes, and the owner rules once per wave instead of once per window.** Measured
+> that day on `main`: 196 of 309 commits were documentation, issues finished per week had fallen from 13 to
+> between 1 and 2, the median issue took 4.6 hours from first commit to last and the p75 took 23.5, and
+> MAP-51 landed 59 production lines against 2,736 lines of spec. The protocol was charging the moral line's
+> price for work that carries none of its risk. `specs/delivery-plan.md` holds the measurement and its
+> sources.
+>
+> | Lane | A change is in it when | It carries | Its review | Who merges |
+> | --- | --- | --- | --- | --- |
+> | **critical** | it touches I1 to I4 or I8 to I11 (C1 to C4, C7, C9, C10, C12 to C14), a metric frame (PRD M5), legal weight (PRD M7, M15, M16), a migration on a tenant-owned table, or anything that reads or writes under the isolation wall, the tile role and user SQL included | the whole protocol of `specs/testing.md` section 1, unchanged | the machine gates, then Canon, Spec and Craft in isolated contexts, with mutants | the owner |
+> | **standard** | it is product behaviour with a contract and none of the above | the two windows and the cut-down spec of section 2 | the machine gates, then **the Spec axis of `code-review` alone**, which is the one review context that reads the diff against the requirement (section 9, change 6, is the precedent). **Two correction rounds at most**: a third means the slice was wrong and it returns to sizing | the integrator, on green |
+> | **fast** | its only contract is an observable result: interface chrome, the design system, infrastructure, generated artifacts, the toolkit, documentation | **one** window writing tests and code together, with the issue as its contract | the machine gates plus the executable check of its result, and the integrator's read of the diff | the integrator, on green |
+>
+> **The change sets the lane, never the author and never the hurry.** A task that mixes lanes is in the
+> highest one it touches, or it is split.
+>
+> **The fast lane opens per kind of work, when an executable check of that kind's result exists, and that
+> is a fact on disk.** It is **open** for the toolkit, infrastructure, generated artifacts and documentation,
+> whose check is the gate itself (`just check`, and `.claude/hooks/hooks-test.sh` for a hook). It is
+> **closed for interface work** until an end-to-end check of the web client exists in the gate; until then
+> interface work runs in the standard lane.
+>
+> **The fast lane's window runs on its own agent definition, `window-fast`, pinned to Sonnet; every other
+> dispatch stays on `window`, pinned to Opus.** The tier is a property of the definition because a pin
+> beats the dispatch's `model` parameter (measured 2026-08-21). **Nobody has measured the method on that
+> tier**: it is taken where the gate is the verifier and nowhere else, and the close of the first wave
+> (section 8, rule 6) is what confirms it or returns the lane to `window`.
+>
+> **One batched ruling per wave replaces the go before each window.** The integrator (section 8) opens a
+> wave by reading every task in it against the canon and brings the owner each boundary decision with its
+> recommendation and its cost, in one sitting. The rulings are registered in the documents that own them
+> before any window of that task runs, which is the order this ADR already held. A task's orchestrator then
+> dispatches its windows without asking, and asks the owner only what the batch missed. **What does not
+> change inside a task:** Window B's brief is still not written before Window A's result has been reviewed
+> by running, and a window still may not edit a test to make it pass.
+>
+> **Who merges.** A pull request in the standard or the fast lane merges on green at the head the integrator
+> reviewed, after the integrator has posted its summary on the pull request, and never on a session's own
+> report. A pull request in the critical lane is the owner's to merge. **An agent's approval never stands in
+> for a person's**, and the integrator's own pull requests are the owner's to merge. Any task the owner
+> wants to read before it lands is moved to critical, which is the whole mechanism.
+
 ### 5. Skills inject their dependencies
 
 A skill that depends on a spec's content to function **loads it from disk at dispatch** with a `!` command
@@ -127,6 +181,42 @@ track record. Until both hold, agents read issues, comment and move state throug
 
 Independent issues run in independent git worktrees, so two lines of work never share a checkout or a
 branch. The `worktree-commit-merge` skill is the exit path; `main` is never merged locally.
+
+> **Amended (2026-12-29, ruled by the owner; foundation v0.20 section 14): work runs in waves.** Section 4
+> said the orchestrator "dispatches sequentially", and that sentence now holds **inside a task** and no
+> longer **across tasks**. Seven rules.
+>
+> 1. **One integrator, in the main checkout.** It plans the wave, takes the batched ruling (section 4),
+>    reviews each pull request by running, merges what is its to merge, and is the single writer of
+>    `specs/session-handoff.md` section 0. It edits no code: a finding goes back to the session that owns the
+>    branch.
+> 2. **One orchestrator per task, each in a git worktree of its own**, running the whole loop of its lane.
+>    **Three to start, five once a wave of three has closed with no finding reaching `main`.**
+> 3. **A worktree owns its own stack.** Its compose project, its database and its published ports are its
+>    own, because a gate that writes into another task's database measures nothing.
+> 4. **A wave is a set of tasks on disjoint files, and three things the file list does not show.** One
+>    migration-carrying task per Django app in flight. A change to the operation envelope
+>    (`libs/core/schema/envelope.schema.json` and the generated `apps/api/mapsift/sync/envelope.py`) runs
+>    alone, at the start of a wave. And a task that edits `apps/api/conftest.py` says so at pickup, with at
+>    most one such task per wave.
+> 5. **No two branches insert at the same point of the canon.** Until the shared tails are removed, a task
+>    branch does not write to `specs/log.md` or `specs/index.md`: its orchestrator hands the lines to the
+>    integrator, which writes them at the merge.
+> 6. **A wave closes on a measurement**, recorded in `specs/log.md`: minutes, review rounds and cost per
+>    role, and the count of findings that reached `main`. A projection rests on that record and on nothing
+>    else.
+> 7. **A wave has a spending ceiling, set by the owner before it opens**, and the close measures against it.
+>
+> **A wave of more than one task is closed until four facts are on disk or on the machine**, each checked by
+> the integrator at its boot rather than assumed: the `justfile` gives a worktree its own compose project
+> and ports (rule 3; `infra/compose.yaml` names the project `mapsift` today, so two worktrees would share
+> one database); the tracker answers from the machine in use; `gh` is authenticated, since the integrator
+> merges through it; and the ceiling of rule 7 is written in `specs/delivery-plan.md`. **Until then the loop
+> is one task at a time, and the lanes of section 4 apply to it already.**
+>
+> **This does not reopen section 7.** What that section refuses is an issue reaching a pull request with
+> nobody in the loop. A wave is opened by the owner's ruling, and every pull request in it passes the
+> integrator's review by running before it merges.
 
 ### 9. The orchestrator's artifacts have no gate, so four things replace the missing one
 

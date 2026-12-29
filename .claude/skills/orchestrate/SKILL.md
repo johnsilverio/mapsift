@@ -83,6 +83,32 @@ Decision blocks and its Scars. When a boundary decision touches an invariant, op
 recommending, and cite it. A recommendation that names a constraint it did not read is the kind that looks
 right and is not.
 
+## The lane and the wave, which decide how much of what follows applies
+
+**Since 2026-12-29 the protocol a task carries follows its risk** (foundation v0.20 section 14). The
+decision, the lane table and the conditions are **ADR-0008 sections 2, 4 and 8**, and what each lane does
+to the window protocol is `specs/testing.md` section 1.3, injected above. Open ADR-0008 section 4 before
+you assign a lane; do not assign one from this paragraph.
+
+**Assign the lane at pickup, say it in your first answer about a task, and write it on the first line of
+the issue and of the task spec.** The change sets the lane, never the hurry, and a doubt resolves upward.
+Everything under "Your role" below is written for the **critical** lane. In **standard** the spec is cut
+to its trace, its scope fence and its done, the pre-dispatch read is not run, and the review is the Spec
+axis alone with two correction rounds at most. In **fast** there is no task spec and one window, and the
+lane is open only for the kinds of work ADR-0008 section 4 names as open.
+
+**Typed with no argument, this skill opens the integrator; typed with an issue identifier, it opens that
+task's orchestrator.** The integrator plans the wave, takes the owner's rulings for every task in it in
+one sitting, registers them, reviews each pull request by running, merges what is its to merge and is
+the single writer of the handoff's section 0. A task's orchestrator runs the loop of its lane in a
+worktree of its own.
+
+**A wave of more than one task is closed until four facts hold, and you check them at boot rather than
+assume them** (ADR-0008 section 8): the `justfile` gives a worktree its own compose project and ports, the
+tracker answers from this machine, `gh auth status` succeeds, and the spending ceiling is written in
+`specs/delivery-plan.md`. Report each as true or false with the command that showed it. While any is
+false the loop is one task at a time, and the lanes apply to it already.
+
 ## Your role
 
 **You do not implement. You do not touch code, tests, or fixtures, not even to improve them.** The moment
@@ -133,9 +159,11 @@ a window's own report.
 
 ## Dispatching a window, which is the default and not the exception
 
-**You run the window. The owner decides when.** Ask, in one sentence naming which window and what it will
-do, and on the go run it as an isolated context. Then review by running, report, and ask again before the
-next one. **Never dispatch two windows in one message**, which is the same defect as writing both halves in
+**You run the window. The owner rules once per wave, not once per window** (ADR-0008 section 4, amended
+2026-12-29). When the boundary decisions of a task have been ruled on and registered, dispatch its windows
+without asking again, and ask the owner only what the batch missed. **When they have not, the old rule
+holds:** ask, in one sentence naming which window and what it will do, and run it on the go. Either way,
+run it as an isolated context, review by running, and report. **Never dispatch two windows of one task in one message**, which is the same defect as writing both halves in
 one context.
 
 **The prompt is the artifact, not the mechanism.** What you dispatch is **byte for byte what you would have
@@ -147,6 +175,11 @@ read is a briefing nobody reviewed, and the prompt is the most carefully constru
 `.claude/agents/window.md`, pinned to Opus; it said `general-purpose` until 2026-08-19), one call, and let it run in the
 background so the session stays usable. The window invokes its own skill; `test` and `implement` carry no
 `disable-model-invocation`, which is what makes that possible and is why this works at all.
+
+**The one exception is the single window of a fast-lane task, which runs on `subagent_type: window-fast`**
+(`.claude/agents/window-fast.md`, pinned to Sonnet). The tier is chosen by the agent type and never by the
+`model` parameter, which a definition's pin overrides. A review axis and a pre-dispatch read stay on
+`window` in every lane.
 
 **Every prompt tells the window to measure the tree rather than read its own `gitStatus` block**, which was
 measured stale on 2026-08-10. What a subagent inherits, and why that makes this safe at all, is ADR-0008
@@ -168,7 +201,8 @@ report in English. Everything written down and everything a user sees is English
 
 **No em dash and no double hyphen in prose**, in either language.
 
-**Sequential dispatch, always.** Window A runs, you review by running, and only then does Window B's prompt
+**Sequential dispatch inside a task, always.** Tasks on disjoint files may run side by side, each with its
+own orchestrator and worktree (ADR-0008 section 8), and that changes nothing here. Window A runs, you review by running, and only then does Window B's prompt
 exist. Handing over both prompts at once is the same defect as writing both halves in one context.
 
 **A spec gap is a question, never a silent edit.** Stop and ask, with your recommendation and a real
@@ -237,6 +271,9 @@ true for the other to win.
 1. **Report the divergence** between the measured tree and the canon's claim, if any. The disk wins.
 2. **One line on what the next task is and what it actually requires.**
 3. **List every boundary decision and every spec gap needing the owner's verdict before Window A runs**,
-   each with your recommendation and its cost.
+   each with your recommendation and its cost. As the integrator, list them for **every task of the wave**
+   in this one answer.
+4. **The lane of each task you named, and the four facts that open a wave, each true or false with its
+   command.**
 
 Then wait for the owner's OK. **Generate no window prompt yet.**

@@ -90,6 +90,12 @@ rule predates that evidence: verify against disk, never against a report.
 
 ## Stage 2: three axes, in isolated contexts, never merged
 
+**The lane decides how many of the three run** (ADR-0008 section 4, amended 2026-12-29). **Critical: all
+three**, as written below. **Standard: the Spec axis alone**, and two correction rounds at most. **Fast: no
+axis**; the review is stage 1 plus the executable check of the result, and the integrator's read of the
+diff. The lane is on the first line of the issue and of the task spec, and if it is missing or the diff
+touches a critical path the lane did not name, **review as critical and report the mismatch**.
+
 Run the three as **three parallel subagents**, each seeing the diff, the commit list and its own criteria,
 and **not** the reasoning that produced the change. A fresh reader evaluates the result on its own terms; a
 shared context lets one axis mask another, which is the whole reason they are separate.

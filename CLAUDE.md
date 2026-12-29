@@ -11,7 +11,7 @@ internal by nature.
 
 Mapsift is **early**: a scaffold exists and runs (four ecosystems building, type checking and testing green,
 containerised, with the task runner and the CI gates in place) and **no product capability is built yet**.
-`specs/mapsift-foundation.md` is at **v0.19** and is the **live source of truth** (the
+`specs/mapsift-foundation.md` is at **v0.20** and is the **live source of truth** (the
 constitution: the what and the why). `specs/PRD.md` is a living document at **v0.16**, and its **prose is complete**
 (Layer 1 the native capability floor with the anti-requirements and the extension catalog, Layer 2 the transversal
 system behaviors T1 to T9, Layer 3 the data model and contracts M1 to M16, Layer 4 the surfaces and platform
@@ -53,7 +53,9 @@ interface the foundation and PRD describe.
 
 Mapsift is a **closed-scope, non-MVP product** built point by point to completion. Release versioning,
 delivery order, and roadmap are out of scope for the foundation (and for this file); do not use "ship it
-sooner" as an architectural argument.
+sooner" as an architectural argument. **Delivery speed is a goal of the process and never of the
+architecture** (foundation v0.20): it is bought by how the work runs, never by cutting scope, bending an
+invariant, or thinning the rigour a legal-weight path carries.
 
 Mapsift is a **multi-platform platform** (web, desktop via Tauri, mobile via Flutter and tablet-first for the
 field), not a single web app. Stack (ratified by the foundation): a **monorepo** with a **Django 5** backend
@@ -159,7 +161,7 @@ This is the architectural core. Get it wrong and nothing else makes sense.
 
 ## Non-negotiable constraints
 
-Derived from the foundation (v0.19). Each is load-bearing and pairs with a pass/fail acceptance test (the
+Derived from the foundation (v0.20, which changed no invariant). Each is load-bearing and pairs with a pass/fail acceptance test (the
 Hort C-equivalents). Breaking one is a regression, not a tradeoff. CI and review enforce them.
 
 - **C1, offline write path (foundation I1).** An element edit commits locally (op queue, IndexedDB/OPFS)
@@ -379,7 +381,8 @@ rules) is deferred to the PRD and is NOT pre-decided here.
 Mapsift is built **test-first**. A canonical testing spec (`specs/testing.md`) governs it;
 read it before writing any code or test. The essentials:
 
-- **Red, Green, Refactor, always**, in **two clean-context windows**: window A writes the failing tests as
+- **Red, Green, Refactor, always**, in **two clean-context windows** in the critical and standard lanes
+  (the fast lane is one window with an executable check in the second one's place): window A writes the failing tests as
   behavior; window B implements the minimum to green, using those tests as a contract written by another
   pass; design happens in the refactor step, never while a test is red.
 - **Test behavior, not implementation.** Assert what Mapsift guarantees (return values, emitted errors,
@@ -502,7 +505,7 @@ foundation with nobody noticing.
 
 ## Process & tracking
 
-Authority chain: `specs/mapsift-foundation.md` (constitution, v0.19, the what and the why) → `specs/PRD.md`
+Authority chain: `specs/mapsift-foundation.md` (constitution, v0.20, the what and the why) → `specs/PRD.md`
 (the how, one layer above code) and this file (the constraints-and-behaviors digest), both derived from the
 foundation → ADRs (code-shape) → spec-per-task in git (what the agent reads to implement, shaped by
 `specs/tasks/README.md`). **The loop from a decision in the canon to a merged pull request is ratified in
@@ -531,6 +534,17 @@ moment it edits what a window produced, it stops being the independent check the
 Section 1.1 is the contract every window brief satisfies and 1.2 is why sizing the slice is a step rather
 than an afterthought.
 
+**The protocol a task carries follows its risk, in three lanes, and work runs in waves** (foundation v0.20
+section 14; ADR-0008 sections 2, 4 and 8, amended 2026-12-29, which hold the table and are not restated
+here). **Critical** is anything touching C1 to C4, C7, C9, C10 or C12 to C14, a metric frame, legal weight,
+or the isolation wall: the whole protocol, and the owner merges. **Standard** is product behaviour with a
+contract: two windows, a cut-down spec, the Spec axis alone, two correction rounds at most. **Fast** is one
+window, and only where an executable check of the result exists, which today means the toolkit,
+infrastructure, generated artifacts and documentation, and **not yet interface work**. The change sets the
+lane, never the hurry, and a doubt resolves upward. Tasks on disjoint files run in parallel, each with its
+own orchestrator and worktree under one integrator; **inside a task the dispatch is still sequential**, and
+a wave of more than one task stays closed until the four facts ADR-0008 section 8 names are true.
+
 **The method is XP-shaped with three practices deliberately replaced, and the replacements are not
 shortcuts.** The **planning game** is replaced by the closed canon, since scope is decided in the foundation
 and the PRD before it reaches a tracker. **Pair programming** is replaced by the **two-window protocol**,
@@ -546,7 +560,9 @@ has finished its fan-out.
 Everything runs in a container (ADR-0001 section 3): the container is the source of truth for **running**,
 the host toolchain is for **authoring**. The `justfile` at the root is the entry point, and it is not
 optional ceremony, because each recipe passes `--env-file infra/.env`, which compose does not find on its
-own from the repository root. `just` is a host requirement (`dnf install just` on Fedora).
+own from the repository root. `just` is a host requirement (`dnf install just` on Fedora,
+`winget install Casey.Just` on Windows), and the host is Linux or Windows (ADR-0001 section 3, note of
+2026-12-29).
 
 | Recipe | What it does |
 |---|---|

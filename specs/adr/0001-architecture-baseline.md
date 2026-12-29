@@ -61,6 +61,23 @@ Rust in `libs/core` (the client logic core: operation queue, optimistic apply, o
 
 *Rationale (the owner's, recorded as such):* reproduction across environments is the point. A dockerised project moves to a VM, to a new machine, or to a new developer without an environment archaeology session, and the parity between development and deployment removes the class of bug that only appears in one of them.
 
+> **Added (2026-12-29, the owner's decision): the developer host is Linux or Windows, and neither is a
+> second-class path.** Nothing above changes: the container is still what runs, and the host is still for
+> authoring. What the decision obliges is that the thin layer between the host and the container holds on
+> both, and that layer is four things, each found by running the gate on a freshly formatted Windows 11
+> machine with Docker Desktop on the WSL 2 backend. **The working tree is LF on every host**, fixed by
+> `.gitattributes` rather than by a contributor's git configuration, because the tree is bind-mounted into
+> Linux containers and Git for Windows converts to CRLF by default. **Every recipe runs under bash, and on
+> Windows that bash is named by path** in the `justfile`, because a bare `bash` resolves to the WSL launcher
+> from PowerShell. **A path handed to a shell is quoted**, because a Windows profile directory routinely
+> carries a space. **A container path in a recipe is protected from MSYS path conversion.** *Measured
+> 2026-12-29:* `just check` exits 0 launched from PowerShell, in 758 seconds on warm caches, with the suite
+> at 385 Python, 31 Rust and 12 TypeScript cases. `ng build web` took 167 to 188 seconds over the NTFS bind
+> mount, and **no Linux figure was taken on the same hardware**, so that number is a reading and not yet a
+> comparison. **Not decided here:** whether a Windows contributor keeps the checkout on NTFS or inside the
+> WSL 2 distro, which would trade that bind-mount cost against where the editor and the agent session run.
+> The traps are in `specs/log.md` under this date.
+
 ### 4. Configuration and secrets
 
 Configuration comes from the environment, never from a checked-in file with real values. Every environment has its own configuration, and **no production credential or production data exists in any non-production environment** (foundation I7, PRD N3), which is checked rather than promised. Secrets never enter the repository and never enter a client bundle. This is set up at scaffold time, not retrofitted, because a repository that starts with a committed secret carries it in its history forever.

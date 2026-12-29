@@ -14,6 +14,10 @@
 # reads prose in a diff.
 set -euo pipefail
 
+# TRAP: `grep -P '\x{2014}'` needs a UTF-8 locale. Git Bash on Windows starts a hook with none, the
+# grep errors out, and the `if` reads that as "no dash found": the guard passes everything, silently.
+export LC_ALL=C.UTF-8
+
 command -v jq >/dev/null || { echo "check-prose.sh requires jq" >&2; exit 2; }
 
 path=$(jq -r '.tool_input.file_path // empty')
@@ -25,7 +29,15 @@ path=$(jq -r '.tool_input.file_path // empty')
 # `specs/log.md` are flat catalogs whose one-line-per-entry format uses a dash as a structural
 # separator (session-handoff header, Language note). Exempt whole, because narrowing it to the
 # separator position would fail on every historical line the moment anybody appends.
-case "${path#"${CLAUDE_PROJECT_DIR:-}/"}" in
+#
+# TRAP: a Windows host passes `C:\...\specs\log.md`, and the root may arrive in another spelling, so
+# a comparison written with `/` never matches and the exemption is off: every edit to the log is refused.
+root=${CLAUDE_PROJECT_DIR:-}
+if command -v cygpath >/dev/null; then
+  path=$(cygpath -u "$path")
+  [[ -n "$root" ]] && root=$(cygpath -u "$root")
+fi
+case "${path#"$root/"}" in
   specs/log.md|specs/index.md) exit 0 ;;
 esac
 

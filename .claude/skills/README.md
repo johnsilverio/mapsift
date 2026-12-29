@@ -198,6 +198,10 @@ permission.
 
 ## What this folder does not have, and why
 
-**No `agents/`.** A subagent is dispatched with a prompt rather than defined as a type, which is what the
-three `code-review` axes do. A definition earns its place when the same role is dispatched often enough that
-its prompt is a file rather than a paragraph.
+**No agent definition per role, only per model tier.** `.claude/agents/` holds two files (corrected
+2026-12-29, where this line said the folder did not exist): `window`, pinned to Opus, which every critical
+and standard dispatch, every review axis and every pre-dispatch read runs on, and `window-fast`, pinned to
+Sonnet, the single window of a fast-lane task (ADR-0008 section 4). A role is still dispatched with a
+prompt rather than defined as a type, which is what the three `code-review` axes do. A definition earns its
+place only when a role needs a tier of its own, because a definition's pin beats the `model` parameter of
+the dispatch (measured 2026-08-21, `specs/log.md`).

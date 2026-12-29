@@ -71,6 +71,20 @@ Two reasons the run is not optional. A test can be red for the right reason and 
 
 **Language.** Every prompt is written in **English**. Windows A and B may report back in English. The orchestrator answers the owner in **Portuguese**, and every artifact either window produces stays English.
 
+### 1.3 The lane decides how much of this section a task carries
+
+**Added 2026-12-29** (foundation v0.20 section 14). The decision, the table that says which change is in which lane, and the conditions under which a lane is open are **ADR-0008 sections 2, 4 and 8**, and this subsection does not restate them. It says only what each lane does to the protocol above.
+
+**Critical carries all of it, unchanged.** Everything in this section was written for the moral line and still holds there word for word.
+
+**Standard keeps the two windows and the prompt contract of 1.1 exactly as written.** The task spec is cut to its trace, its scope fence and its done, so the adversarial read before Window A has nothing transcribed to compare and is not run. After the machine gates the review is the Spec axis alone, and two correction rounds are the limit: a third means the slice was sized wrong (1.2), and the answer is to split it rather than to try again.
+
+**Fast is one window writing the tests and the code together**, which gives up the property this section opens with. That is why the lane exists only where an executable check of the result exists: the check stands where the second window stood. A fast task with no such check is not in the fast lane.
+
+**Three things no lane changes.** A test asserts behaviour (section 2). The machine gates run first and are run by whoever reviews, never taken from a window's report (section 8). And a window never edits a test to make it pass.
+
+**Across tasks the work runs in parallel; inside a task it does not.** Window B's brief is still the review of Window A, in every lane that has two windows. What may run side by side is a set of tasks on disjoint files, each with an orchestrator and a worktree of its own (ADR-0008 section 8).
+
 ---
 
 ## 2. What a test asserts

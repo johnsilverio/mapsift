@@ -53,6 +53,13 @@ check check-prose.sh "$(md i '<img src="https://img.shields.io/badge/status-pre-
 check check-prose.sh "$(md j '<!-- a placeholder -->\n\nText.\n')" 0 "REGRESSION: an HTML comment"
 check check-prose.sh '{"tool_input":{"file_path":"/tmp/not-markdown.txt"}}' 0 "a file that is not markdown"
 check check-prose.sh "{\"tool_input\":{\"file_path\":\"$PWD/specs/log.md\"}}" 0 "specs/log.md is exempt whole"
+# REGRESSION: a Windows host passes the path with backslashes, the exemption compared it with `/`, and
+# every edit to the log was refused. The case exists only where the spelling does.
+if command -v cygpath >/dev/null; then
+  CLAUDE_PROJECT_DIR=$(cygpath -w "$PWD") check check-prose.sh \
+    "$(jq -n --arg p "$(cygpath -w "$PWD/specs/log.md")" '{tool_input:{file_path:$p}}')" 0 \
+    "REGRESSION: specs/log.md by its Windows path"
+fi
 
 # REGRESSION: the awk pass once dropped fenced lines instead of blanking them, so every reported
 # line number after the first fence was short by the size of every fence above it.
