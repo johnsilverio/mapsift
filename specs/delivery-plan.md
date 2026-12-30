@@ -180,7 +180,7 @@ Review. Read through the Linear MCP by titles and statuses; **no issue body was 
    under `contract_version` 1 as literal text, born green against `212e776` and red against the mutant the
    Craft axis measured (the key prefixes renamed on both sides). Then the pull request, **with MAP-15 and
    MAP-17 both in its title**, since the GitHub automation moves only the identifiers a title carries.
-4. **The scaffold swap from Angular to React, standard lane, one task** (decided 2026-12-30; foundation
+4. **The scaffold swap from Angular to React, MAP-79, standard lane, one task** (decided 2026-12-30; foundation
    v0.21, ADR-0016 section 10). It runs after MAP-15 merges, because that branch adds two web test files to
    the set the swap must move byte-identical, and **before any interface work**, which is why it sits ahead
    of Wave 1's fast lane. Its acceptance is the residue check ADR-0016 section 10 gives as a command, and it
