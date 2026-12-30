@@ -49,7 +49,7 @@ So the choice was never "ordered against random". It is **"ordered if every cloc
 
 ### 1. The identifier is a random 128-bit value, generated on the client
 
-Version 4 UUID, one canonical textual form across Rust, Python, TypeScript and Dart (M3), stored in PostgreSQL as the native 16-byte `uuid` type and never as text. The same mechanism produces the **clientID** of M4 and T1.3, which is a persistent installation identifier and never an author identity.
+Version 4 UUID, one canonical textual form across Rust, Python and TypeScript (M3; and Dart until 2026-12-30, when foundation v0.21 and PRD v0.17 retired it, ADR-0016), stored in PostgreSQL as the native 16-byte `uuid` type and never as text. The same mechanism produces the **clientID** of M4 and T1.3, which is a persistent installation identifier and never an author identity.
 
 Four reasons, in the order of their weight.
 

@@ -25,11 +25,11 @@ foundation or the PRD, surface that instead of planning around a guess.
 ## 2. Ground it in the codebase
 
 - Identify which deployable/library the work touches: `apps/api` (Django + django-ninja backend), `apps/web`
-  (Angular), `libs/core` (the Rust client logic core), `libs/ui` (`@mapsift/ui`). Remember the layout rule:
+  (React, ADR-0016), `libs/core` (the Rust client logic core), `libs/ui` (`@mapsift/ui`). Remember the layout rule:
   nothing in `apps/` imports from another `apps/`; everything shared crosses through `libs/`.
 - Find the existing files and patterns this work touches or should follow.
 - Place client logic correctly: the offline op queue, optimistic apply, conflict detection, and client-side
-  geometry belong in `libs/core` (Rust), not in Angular. The UI is per-platform; the core is shared (C11).
+  geometry belong in `libs/core` (Rust), not in the React layer. The UI is per-platform; the core is shared (C11).
 - Respect the constraints relevant to the change: tenant isolation at the SQL layer, keyed on the **tenant**
   (the top container of an account) and never on the workspace (C4); type safety end to end (C5);
   preserve-not-discard for legal-weight geometry (C7); conflict-rule equivalence and server authority (C10);
@@ -47,8 +47,8 @@ the orchestrator: `specs/testing.md` section 1 is the method, 1.1 the prompt con
 (ADR-0008 section 4). A phase that does not fit one tracer bullet is two phases.
 
 Every framework-owned file is created by its own generator and then edited, never hand-written (ADR-0002):
-`ng g c|s|d|p|guard|interceptor` for Angular, `manage.py startapp` and `manage.py makemigrations` for
-Django, `cargo new` and `cargo add` for Rust. Lead each phase with those commands. Sequence so each phase
+the shadcn CLI at an exact version for a library component (ADR-0016 section 2), `manage.py startapp` and
+`manage.py makemigrations` for Django, `cargo new` and `cargo add` for Rust. Lead each phase with those commands. Sequence so each phase
 leaves the relevant build and tests green.
 
 ## 4. Flag risks and dependencies

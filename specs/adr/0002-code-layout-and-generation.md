@@ -3,7 +3,7 @@
 - **Status:** accepted (2026-07-30)
 - **Deciders:** the owner, with the planning window
 - **Authority:** derives from `specs/mapsift-foundation.md` v0.11.1 (sections 9.6.5, 14 and the external-dependency rule), `specs/PRD.md` v0.8 (U10, U12), and ADR-0001. Where this ADR and the foundation disagree, the foundation wins.
-- **Supersedes:** nothing. **Superseded by:** nothing.
+- **Supersedes:** nothing. **Superseded by:** nothing whole; section 2 and the Angular clause of sections 1 and 4 by [ADR-0016](0016-the-web-runs-react.md) (2026-12-30).
 
 ---
 
@@ -34,6 +34,12 @@ A framework artifact is created by that framework's official generator and then 
 The only exception is a file no generator produces (a pure function module, a fixture), and even there a generator often exists. **Verification is mechanical:** the diff of a newly created artifact matches what the generator prints with `--dry-run` for the same name.
 
 ### 2. Angular component file layout
+
+> **Superseded (2026-12-30) by ADR-0016**, with the Angular clause of sections 1 and 4. This section stays as
+> the record of the layout the Angular tree followed and binds no new file, since nothing is built on that
+> tree (ADR-0016 section 10). **Section 1's rule survives without its Angular clause**: a framework artifact
+> still comes from its official generator and is then edited, and for the interface's components that
+> generator is the shadcn CLI at an exact version (ADR-0016 section 2).
 
 - Keep the CLI default: **one folder per component**, holding the class, the template, the stylesheet, and the spec as separate files. `--inline-template` and `--inline-style` are never passed, and a template is never moved into the decorator afterwards.
 - **The single exception** is a shared primitive whose template is at most **5 lines of markup**, **and** has no control flow (`@if`, `@for`, `@switch`), **and** has no bindings beyond content projection and host bindings. The typical case is a `libs/ui` primitive that renders a content slot and nothing else. If any of the three conditions fails, the template goes in its own file whatever its length.
@@ -182,6 +188,6 @@ The decision is here. The enforceable restatement is in `.claude/rules/*.md` wit
 
 **What this costs.** Two artifacts to keep aligned per stack (the ADR and its rules file), and the discipline that the rules file restates rather than invents. Generating with the CLI is also marginally slower than typing a file, which is the point.
 
-**What this forecloses.** Nothing the foundation left open. Per-stack conventions beyond layout and generation are not ratified here. The Angular ones are ratified in **ADR-0003**, which also draws the line between restating the official style guide (no ADR needed, the authority is external and cited) and a project decision (ADR needed). The Python and Rust ones, carried by `.claude/rules/python-django.md` and `.claude/rules/rust-core.md`, remain candidates for their own ADR when they stop being restatements of the canon and start being decisions.
+**What this forecloses.** Nothing the foundation left open. Per-stack conventions beyond layout and generation are not ratified here. The interface's were ratified in **ADR-0003** (superseded 2026-12-30 by ADR-0016, which ratifies them now), which also draws the line between restating the official style guide (no ADR needed, the authority is external and cited) and a project decision (ADR needed). The Python and Rust ones, carried by `.claude/rules/python-django.md` and `.claude/rules/rust-core.md`, remain candidates for their own ADR when they stop being restatements of the canon and start being decisions.
 
 **Reversibility.** All three thresholds are cheap to change and expensive to change silently. Amend this ADR rather than editing the rules file.

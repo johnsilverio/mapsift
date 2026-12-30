@@ -53,7 +53,7 @@ Conventional Commits, English, imperative mood, one purpose per commit. **Do NOT
 attribution trailer.** If the work traces to a Linear issue, reference `MAP-123`.
 
 And the check specific to this tree: **no production data, no dump, no credential** in the staged diff
-(foundation 9.1, ADR-0003 section 2).
+(foundation 9.1, C6).
 
 ## Step 4: Push and open the pull request
 

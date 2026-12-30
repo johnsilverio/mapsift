@@ -1,10 +1,10 @@
 ---
 paths:
   - "apps/web/**/*.css"
-  - "apps/web/**/*.scss"
+  - "apps/web/**/*.tsx"
   - "apps/web/**/*.html"
   - "libs/ui/**/*.css"
-  - "libs/ui/**/*.scss"
+  - "libs/ui/**/*.tsx"
   - "libs/ui/**/*.html"
 ---
 
@@ -103,14 +103,12 @@ code is never cited as justification for a requirement, a structure, or a decisi
 
 - Every library component appears in the versioned component catalog with its states. A component absent from
   the catalog fails review.
-- Tokens are exported in a platform-neutral form, because the Angular library does not cross to Flutter but
-  the identity must.
+- Tokens are exported in a platform-neutral form, because the web's library is DOM and CSS and does not
+  cross to React Native but the identity must (PRD U12).
 - The declared accessibility target is WCAG 2.2 level AA on the chrome: keyboard operability, visible focus,
   contrast, correct names and roles. The WebGL canvas is handled honestly through a declared non-visual path
   (the attribute table and inspection), never by pretending the canvas is accessible. A map-only affordance
   with no equivalent fails review.
-- **To evaluate, not yet decided:** Angular's accessible component primitives package (Angular ARIA) was
-  reported as promoted out of developer preview in the v22 release material (**reported, undated, and not surveyed**). It is a candidate for the
-  `@mapsift/ui` primitives that carry the N7 burden (menu, dialog, listbox, tabs), and like every dependency
-  it walks the external-dependency gate into `specs/dependencies.md` before adoption. Do not assume it is
-  available or stable without confirming it there.
+- The primitives that carry the N7 burden (menu, dialog, listbox, tabs) come from Base UI through the
+  components shadcn/ui builds on it (ADR-0016 section 2). An imported component's accessibility is a starting
+  point that the target above still has to be checked against, never a proof of it.

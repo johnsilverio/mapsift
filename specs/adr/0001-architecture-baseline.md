@@ -45,7 +45,16 @@ justfile       top-level orchestration across the ecosystems
 
 ### 2. Language roles, one per place, no overlap
 
-Rust in `libs/core` (the client logic core: operation queue, optimistic apply, optimistic conflict detection, client geometry). Python in `apps/api` (the one backend: CRUD, auth, tenant, background jobs, ordering, and the authoritative conflict rule). TypeScript in `apps/web` and `libs/ui` (the web and desktop UI). Dart in `apps/mobile` when it exists (the Flutter UI). Each ecosystem uses its own native tooling: Cargo for Rust; a Python packaging and lock tool with mypy `--strict`, django-stubs, ruff, and pytest; the Angular workspace with ng-packagr for the library; the Flutter SDK later. **No single monorepo tool spans them**; the `justfile` plus compose orchestrate across.
+Rust in `libs/core` (the client logic core: operation queue, optimistic apply, optimistic conflict detection, client geometry). Python in `apps/api` (the one backend: CRUD, auth, tenant, background jobs, ordering, and the authoritative conflict rule). TypeScript in `apps/web` and `libs/ui` (the web and desktop UI) and in `apps/mobile` when it exists (the React Native UI). Each ecosystem uses its own native tooling: Cargo for Rust; a Python packaging and lock tool with mypy `--strict`, django-stubs, ruff, and pytest; the Angular workspace with ng-packagr for the library. **No single monorepo tool spans them**; the `justfile` plus compose orchestrate across.
+
+> **Amended (2026-12-30, ruled by the owner; foundation v0.21, ADR-0016): the interface is React on the web
+> and the desktop and React Native on mobile, and Dart leaves the language roles.** Wherever sections 1, 2,
+> 5, 7 and 8 say Angular, the decision is React; where they say Flutter or Dart, it is React Native and
+> TypeScript, the mobile half conditional on foundation OQ-25. The layout of section 1, the two generation
+> directions of section 5 and the gates of section 8 are unchanged in kind, and three languages hold the
+> roles four held. **The sentences about the web are rewritten by the scaffold swap** (ADR-0016 section 10),
+> because until then they describe the tree on disk. **The ones about mobile were rewritten in place that
+> day**, since no mobile tree exists for them to describe: they read Dart and Flutter before it.
 
 **No Rust runs on the server.** The conflict rule is one specification implemented twice (the Rust core and the Python server) and kept identical by golden tests in CI (foundation 9.6.6, PRD T4.1, M12). A generator must never be pointed at that duplication to "fix" it.
 
@@ -84,7 +93,7 @@ Configuration comes from the environment, never from a checked-in file with real
 
 ### 5. Contracts are generated, and the wiring exists at scaffold
 
-Two generation directions are wired from the start, even while their outputs are nearly empty: the API's OpenAPI schema generates the TypeScript types the web client consumes, and the Rust core's types generate the TypeScript (later Dart) types the clients consume across the boundary (PRD M12). Generated output is committed or built reproducibly, and **CI regenerates and fails on any difference**, so a stale contract is a red build rather than a silent drift. No hand-written duplicate of a generated type is allowed.
+Two generation directions are wired from the start, even while their outputs are nearly empty: the API's OpenAPI schema generates the TypeScript types the web client consumes, and the Rust core's types generate the TypeScript types the clients consume across the boundary (PRD M12). Generated output is committed or built reproducibly, and **CI regenerates and fails on any difference**, so a stale contract is a red build rather than a silent drift. No hand-written duplicate of a generated type is allowed.
 
 ### 6. The CI gates, present from the first commit
 
@@ -98,7 +107,7 @@ Each ecosystem holds its own tests in its own idiom (pytest under `apps/api`, th
 
 - **`apps/sync`**: the collaboration server. Gated on the OQ-10 spike and on the section 4 sync model being specced. The scaffold's Channels usage is transport and presence only; authoritative document state never lives there.
 - **`apps/desktop`**: the Tauri shell. Gated on the web client existing and on the separate offline design (OQ-9).
-- **`apps/mobile`**: the Flutter UI. Gated on the web client and on the core being real.
+- **`apps/mobile`**: the React Native UI, behind foundation OQ-25. Gated on the web client and on the core being real.
 - **The sync engine's internals**: gated on the OQ-10 spike, which may still change the version-axis design (the resync cursor is not yet a named axis in PRD M10).
 - **The tile server choice, the client store choice, the identifier variant, the geometry encoding, and the editing library**: each is its own ADR and each is gated on `specs/dependencies.md` existing, because the external-dependency rule forbids choosing any of them from memory.
 

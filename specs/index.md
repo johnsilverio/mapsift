@@ -10,7 +10,7 @@ Every prefix used across the canon, so a newcomer does not have to derive the ma
 | Prefix | Lives in | What it is |
 |---|---|---|
 | **I1 to I11** | foundation section 11 | invariants, each with the scar of the bug it prevents |
-| **OQ-1 to OQ-24** | foundation section 13 | open questions, deliberately not answered |
+| **OQ-1 to OQ-25** | foundation section 13 | open questions, deliberately not answered |
 | **C1 to C14** | `CLAUDE.md` | the enforceable constraints, one per invariant, each with a pass/fail test |
 | **A to K** | PRD section 1 | Layer 1 capability families (access, map and import, schema, editing, inspect, styling, analysis, collaboration, insight, output, workspace) |
 | **AR1 to AR5** | PRD section 2 | anti-requirements, behaviours deliberately rejected |
@@ -30,7 +30,7 @@ A bare "section N" always means the foundation unless it is written as "PRD sect
 ---
 
 - **`mapsift-foundation.md`** — the constitution and single source of truth: the what and the why, the
-  invariants (I1 to I11, each with a scar), and the open-question log (OQ-1 to OQ-24). Every other document
+  invariants (I1 to I11, each with a scar), and the open-question log (OQ-1 to OQ-25). Every other document
   derives from it and must not contradict it.
 - **`PRD.md`** — the product requirements, one layer above code (the how). Derives from the foundation; turns
   closed decisions into pass/fail requirements and marks open questions as gaps. Drafted: Layer 1 (native
@@ -269,7 +269,8 @@ A bare "section N" always means the foundation unless it is written as "PRD sect
     generated contracts, the CI gates, test placement, and the explicit list of what must not be scaffolded yet
     with the gate that unlocks each. It states the ADR conventions, being the first one.
   - **`adr/0002-code-layout-and-generation.md`** — code shape inside a stack: CLI-first generation in every
-    stack, the Angular component file layout with its bounded inline exception, the countable folder-split
+    stack, the Angular component file layout with its bounded inline exception (**superseded 2026-12-30 by
+    ADR-0016**, with the Angular clause of sections 1 and 4), the countable folder-split
     threshold, naming from the installed schematic, and the three-level split between the ADR (the decision),
     the path-scoped `.claude/rules/*.md` (the enforcement), and a per-stack `CLAUDE.md` (operational residue,
     after the scaffold). **Section 5 gained a fourth mechanism on 2026-08-10**, `.claude/hooks/`, which
@@ -280,6 +281,7 @@ A bare "section N" always means the foundation unless it is written as "PRD sect
     official style guide restated: every feature route lazy loaded, signal-based data access as the default with
     `HttpClient` as the exception, one forms API per surface with an interim no-mixing rule, and library imports
     from the barrel only. Draws the line between citing an external authority and taking a decision.
+    **Superseded whole on 2026-12-30 by ADR-0016** and kept as the record of what the Angular tree followed.
   - **`adr/0004-sync-ordering-strategy.md`** — the ordering strategy the SP-1 spike decided: the per-project
     version, chosen on failure mode rather than throughput, with the two engineering rules that are part of the
     decision (allocate the whole range in one statement, take the allocation last), the eliminated candidates and
@@ -319,7 +321,8 @@ A bare "section N" always means the foundation unless it is written as "PRD sect
     Schema 2020-12 emits the schema; datamodel-code-generator generates the Pydantic v2 model with its native
     check as the CI freshness gate; tsify lands the named TypeScript in the wasm-pack pkg with ts-rs into
     `libs/contracts` as the recorded exit path; the OpenAPI side references the core-generated type and never
-    redeclares it; the Dart half stays open on the `apps/mobile` trigger.
+    redeclares it; the mobile half stays open on the `apps/mobile` trigger, Rust to Dart until 2026-12-30 and
+    since then the binding between the core and React Native (foundation OQ-25).
   - **`adr/0010-the-authenticated-request.md`** — the authenticated request as one decision: Django's session
     with CSRF on, over a **same-origin premise recorded as a requirement while what satisfies it in production
     stays open**, the CSRF names left as Django's with the web client adapting because CSRF is a browser
@@ -368,3 +371,13 @@ A bare "section N" always means the foundation unless it is written as "PRD sect
     ElectricSQL all advance past a refused mutation and **none of them keeps it**, so the retention is
     Mapsift's own and stricter than the pattern the foundation cites. Extends ADR-0010 decision 6 (whose third
     reason it moves out of the stream set), ADR-0004 decision 4, ADR-0011 section 4 and ADR-0012 decision 3.
+  - **`adr/0016-the-web-runs-react.md`** — the interface's framework, reversed on 2026-12-30 under foundation
+    v0.21: the web and the desktop run React on Vite, client-rendered, with shadcn/ui over Base UI copied into
+    `libs/ui` and owned as `@mapsift/ui`, TanStack Router and TanStack Query over a `fetch` wrapper this
+    system writes. A component enters the library with its first consumer, the map owns its instance in a
+    ref, and client logic never settles in React (C11). Its section 9 fixes what the web may not assume about
+    the React Native surface, which is its own ADR behind foundation OQ-25, and its **section 10 is the path
+    from the Angular tree on disk**: what is registered now, what the in-place scaffold swap rewrites or
+    deletes, and the residue check that is the swap's acceptance. Supersedes ADR-0003 and ADR-0002 section 2;
+    amends ADR-0001, ADR-0006, ADR-0009 section 6 and ADR-0010 decisions 2 and 3. The number 0015 belongs to the
+    client queue's record contract, which is on its own branch until that pull request merges.

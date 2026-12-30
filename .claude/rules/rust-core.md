@@ -9,8 +9,8 @@ paths:
 Actionable per-path rules for the shared client logic core. Grounded in the foundation section 9.6 and
 PRD M8 to M15. This is the layer with the least code and the most canon, so read the rule before writing.
 
-**What this crate is.** One Rust library compiled to two targets from one source: WASM for the Angular web
-client and the Tauri desktop shell, and a native FFI library for the Flutter mobile UI. It holds the offline
+**What this crate is.** One Rust library compiled to two targets from one source: WASM for the React web
+client and the Tauri desktop shell, and a native FFI library for the React Native mobile UI. It holds the offline
 operation queue, optimistic apply, optimistic conflict detection, and client-side geometry.
 
 **What this crate is not.** It is not a backend, not an orchestrator between the UI and the API, and it
@@ -18,7 +18,7 @@ operation queue, optimistic apply, optimistic conflict detection, and client-sid
 in PostGIS; authoritative conflict resolution runs in the Python server. What happens here is a preview.
 
 **Version note.** Nothing is pinned. The boundary tooling (wasm-bindgen, the Typeshare-class generator, the
-Flutter FFI bridge) is fast-moving and each choice walks the external-dependency gate into
+binding between the core and React Native, foundation OQ-25) is fast-moving and each choice walks the external-dependency gate into
 `specs/dependencies.md`, the dependency survey, which now exists and is the place to check. Do not pick one from memory.
 
 ## Generate with the toolchain, then edit

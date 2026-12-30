@@ -366,17 +366,21 @@ replaced by `threading.Event` in Django PR #19048 because a sleep let the wrong 
 | Rust with Cargo | ratified (foundation 9.6.2) | the client logic core: operation queue, optimistic apply, optimistic conflict detection, client geometry |
 | PyO3 | **rejected** (foundation v0.6) | the core does not run on the server; the conflict rule is one specification implemented twice and golden-tested |
 | wasm-bindgen with wasm-pack | surveyed 2026-07-30, the standard path | see below |
-| The type generator to TypeScript and Dart | **surveyed, and the Dart half has no tool** | see below |
-| flutter_rust_bridge | surveyed 2026-07-30 | v2 is still a development release (`2.0.0-dev.32`) though actively maintained; only relevant when `apps/mobile` exists, which ADR-0001 forbids scaffolding now |
+| The type generator to TypeScript and Dart | **surveyed, and the Dart half has no tool**; **the Dart half was retired on 2026-12-30** with the language (foundation v0.21) | see below |
+| flutter_rust_bridge | surveyed 2026-07-30; **retired 2026-12-30**, the mobile surface being React Native (foundation v0.21, OQ-25) | v2 is still a development release (`2.0.0-dev.32`) though actively maintained; only relevant when `apps/mobile` exists, which ADR-0001 forbids scaffolding now |
 | The geometry engine | surveyed 2026-07-30 | see below |
 
 ### The WASM build path
 
 **wasm-bindgen is actively maintained** (a release on 2026-06-24) and **wasm-pack is the orchestration on top of it**: it invokes Cargo against the `wasm32-unknown-unknown` target, runs the output through wasm-bindgen to produce the JavaScript glue **and the TypeScript definitions**, runs `wasm-opt` for size, and writes a `pkg/` directory shaped like an npm package. That `pkg/` is generated output and belongs in `.gitignore`, not in version control.
 
-**The consequence for PRD M12 is good news on one side.** wasm-bindgen generates the TypeScript definitions itself, so the TypeScript half of the core contract largely comes out of the build rather than needing a separate generator. What remains is the Dart half.
+**The consequence for PRD M12 is good news on one side.** wasm-bindgen generates the TypeScript definitions itself, so the TypeScript half of the core contract largely comes out of the build rather than needing a separate generator. What remained on that date was the Dart half, which the note of 2026-12-30 below retires.
 
 ### Angular's WASM integration is the constraint that shapes the scaffold
+
+> **2026-12-30: this subsection describes the Angular workspace on disk and leaves with it** (ADR-0016
+> section 10). How Vite loads the wasm-pack package is measured by the scaffold swap and replaces it; none of
+> the four constraints below is assumed to transfer.
 
 *Verified 2026-07-30 against the Angular CLI's WASM/ES-module integration work and the wasm-bindgen deployment guide.*
 
@@ -389,7 +393,7 @@ replaced by `threading.Event` in Django PR #19048 because a sleep let the wrong 
 
 **Design instruction that follows from that last point:** the WASM load is isolated behind one thin adapter in `apps/web`, so a change in the proposal touches one file instead of every consumer of the core. This is cheap now and expensive to retrofit.
 
-### The type-generation toolchain: two halves ratified by ADR-0009, the Dart half still open
+### The type-generation toolchain: two halves ratified by ADR-0009, the mobile half still open
 
 > **Corrected and decided 2026-08-05 (MAP-31, ADR-0009).** The paragraph this replaces claimed Specta "exports TypeScript (stable), Swift, Go, Kotlin, Python, C#, Java, JSON Schema, Zod, and OpenAPI" and that the TypeScript side "comes from wasm-bindgen". Both failed verification against primary sources: Specta's own README marks only TypeScript and Swift production-ready, `specta-jsonschema` is 0.0.3 with 129 total downloads, `specta-python` is 0.0.1 with roughly five lines of Rust, and the core has sat at 2.0.0-rc since 2023; and wasm-bindgen (0.2.126) emits `any` for every serde-serialized value (its issue #1591), so named TypeScript types do not fall out of it for a data contract.
 
@@ -400,7 +404,16 @@ The ratified toolchain for the envelope contract. **ADR-0009 is the decision; th
 - **tsify 0.5.6** (released 2025-10-14; the tsify-next fork is officially retired back into the original): `#[derive(Tsify)]` with the `js` feature (serde-wasm-bindgen) emits named interfaces and discriminated unions into the wasm-pack pkg `.d.ts` via `typescript_custom_section`, and the 0.5.x `Ts<T>` wrapper types the crossing signatures. Maintenance is the thin point: two releases in eighteen months, one maintainer, wasm-bindgen pinned only at the `0.2` range. The recorded exit path is **ts-rs 12.0.1** (released 2026-01-31, actively maintained) emitting one file per type into `libs/contracts` under `TS_RS_EXPORT_DIR`, gated by regenerate-and-diff, with hand-annotated `unchecked_return_type` and `unchecked_param_type` overrides as the cost. The MAP-7 window confirmed empirically (2026-08-06): the tagged-union output is a real TypeScript discriminated union (the `never`-branch test compiles against it); an `Option` that must serialize as explicit null needs `#[tsify(missing_as_null)]`, because tsify's default is `undefined`; and tsify maps neither `Uuid` nor `DateTime<Utc>` (it emits the bare Rust type name, an undefined TypeScript type), so those fields carry per-field `#[tsify(type = "string")]`, verified against the crate source as the honest minimum. The MAP-8 window added one more (2026-08-06): a `@ts-expect-error` directive opening a multi-line comment still binds to the next code line on this toolchain (Angular 22, Vitest via the unit-test builder) and counts as used, probed with a genuine TS2322 under the two-line comment form, so the long-form annotated directives in the contract specs are sound. The implementation round added the flatten defect and its remedy (2026-08-06): the parser branches on whether a flattened type is syntactically a type reference, so `#[serde(flatten)]` of a named union emits `interface X extends Union`, invalid TypeScript that `skipLibCheck` swallows while the member keys vanish; `#[tsify(type = "...")]` on the flattened field takes the intersection branch instead (ratified, ADR-0009 section 3 note). The MAP-9 boundary probe added the newtype case (2026-08-07): a `#[serde(transparent)]` newtype deriving `Tsify` emits `export type Name = number` and the consuming field is typed to that alias, with **no dependency on a doc comment** (unlike the schemars side above) and none of the undefined-bare-name defect `Uuid` and `DateTime<Utc>` carry. **Protection is nevertheless nil**, because a TypeScript alias is structural: the alias and the primitive are mutually assignable, so the substitution a newtype forbids in Rust and in Python still compiles here. Recorded rather than closed: a branded type is the only mechanism that would close it and it would be a hand-written declaration of a generated type, which ADR-0009 section 4 refuses, and the ts-rs exit path carries no branding either. ts-rs output determinism stays unconfirmed and is checked only if the exit path fires.
 - Disqualified with the reason on record: **Specta** (the corrected claim above); **serde-generate / serde_reflection** (its Python output is plain dataclasses aimed at binary formats, and its runtime tracing struggles with format-dependent impls like `serde_json::Value`, the exact field the envelope carries); **Typeshare** (no Python and no JSON Schema target, and static source analysis that loses information).
 
-**Type generation to Dart remains the open hole it was, and it must not be assumed solved.** The foundation (9.6.2) and PRD M12 require Dart when mobile exists, and no tool above emits it. The leading candidate on 2026-08-05 is **flutter_rust_bridge 2.12.0** (active), and it is a full bridge that owns the FFI layer and the generated Dart API surface, a boundary-architecture commitment rather than a types-only emitter, which is why it waits for `apps/mobile` and its own ADR round (ADR-0009 section 6).
+**As written on 2026-08-05, and revised by the note under it: type generation to Dart remains the open hole it was, and it must not be assumed solved.** The foundation (9.6.2) and PRD M12 required Dart when mobile exists, and no tool above emits it. The leading candidate on 2026-08-05 is **flutter_rust_bridge 2.12.0** (active), and it is a full bridge that owns the FFI layer and the generated Dart API surface, a boundary-architecture commitment rather than a types-only emitter, which is why it waits for `apps/mobile` and its own ADR round (ADR-0009 section 6).
+
+> **2026-12-30: the hole changed shape and is still open.** Foundation v0.21 makes the mobile surface React
+> Native, so nothing requires Dart any longer and flutter_rust_bridge is retired as a candidate. What is
+> open is the binding between the Rust core and React Native (foundation OQ-25). **Read that day from search
+> summaries and not from release pages, so none of it is a verification:** `uniffi-bindgen-react-native`,
+> which generates TypeScript and native modules from Mozilla's UniFFI, on its 0.31 line (UniFFI 0.31.0 is
+> dated 2026-01-14), with about 1,800 weekly downloads reported and a rename to `uniffi-bindgen-javascript`
+> announced since it also targets WASM; and `@maplibre/maplibre-react-native` at 11.3.7 (2026-08-22), whose
+> v11 supports React Native's new architecture only. The spike of OQ-25 walks this gate properly.
 
 ### The geometry engine, and why PRD M13's tolerance is structural
 
@@ -411,6 +424,24 @@ The client core uses the pure-Rust **`geo`** crate (GeoRust): planar geometries,
 ---
 
 ## 3. Web, `apps/web` and `libs/ui`
+
+### 2026-12-30: this section describes a stack the canon has left, and it stays until the swap rewrites it
+
+Foundation v0.21 and ADR-0016 make the interface React on Vite, with shadcn/ui over Base UI owned as
+`@mapsift/ui`, TanStack Router and TanStack Query. **Every entry below is still true of the tree on disk**,
+which is the Angular workspace until the scaffold swap of ADR-0016 section 10, and nothing new is built on
+it. The swap walks each new dependency through this document's gate and rewrites this section from that
+walk, so nothing here is pre-filled.
+
+**Evidence for that walk, and explicitly not a pin.** Read on 2026-12-30 from the sibling repository's
+manifest at its commit `94b2707`, where these have run since 2026-11-11: React 19.3.1, Vite 8.3.7 with
+`@vitejs/plugin-react` 6.3.0, Vitest 5.1.0, TypeScript 6.0.3, Tailwind 4.3.0 through `@tailwindcss/vite`,
+Base UI 1.9.0, TanStack Router 1.170.46, TanStack Query 5.108.0, Testing Library for React 16.3.3,
+Playwright 1.65.0, ESLint 10.14.0 with typescript-eslint 8.72.2 and `eslint-plugin-react-hooks` 7.1.1.
+**Three particularities that repository measured and this one has not:** Vite strips types and never checks
+them, so `tsc` is its own gate; the string shorthand of a Vite proxy entry turns `changeOrigin` on and turns
+every unsafe request into a `403` (ADR-0010 decision 2, note of 2026-12-30); and shadcn/ui ships no tests,
+which is why a component enters `libs/ui` only with its first consumer (ADR-0016 section 2).
 
 ### Angular
 
@@ -602,7 +633,8 @@ changed.
   three as `development` scope: `hono` reaches this tree only through `@modelcontextprotocol/sdk` and
   `@hono/node-server`, so it enters no browser bundle and runs on no server of ours, and none of the three
   vulnerable paths has a caller here, because nothing in this repository renders through Hono's SSR, mounts
-  its language middleware, or uses its proxy helper. The web runtime is Angular.
+  its language middleware, or uses its proxy helper. The web runtime is Angular (and React after the swap of
+  ADR-0016, which is no closer to Hono).
 - **Why the verdict differs from the entry above, and it is the cost side rather than the exposure side.**
   That one was refused because the remedy was worse than the exposure: a forced `@angular/cli` downgrade or
   an `overrides` pin across a major. **This one costs nothing.** The Dependabot pull request changes one
@@ -687,7 +719,7 @@ Each of these is a decision that this survey must feed before it can be made wit
 4. The geometry encoding across the serializable boundary, with MapLibre needing GeoJSON only at the very edge.
 5. The SGL computation path and the equal-area conic definition.
 6. The MVT tile server.
-7. ~~The type-generation toolchain.~~ **CLOSED 2026-08-05 by ADR-0009 for the halves the envelope contract forces**, on a research round against primary sources that refuted the narrowing this item recorded (the Rust-to-TypeScript direction does not fall out of wasm-bindgen for a data contract, and the Rust-to-Python direction the flush path forces was never named): schemars pinned to JSON Schema 2020-12, datamodel-code-generator with its native `--check` as the CI gate, tsify into the wasm-pack pkg with ts-rs into `libs/contracts` as the recorded exit. **The Rust-to-Dart path stays open** with its trigger (`apps/mobile` existing); section 2 carries the survey detail.
+7. ~~The type-generation toolchain.~~ **CLOSED 2026-08-05 by ADR-0009 for the halves the envelope contract forces**, on a research round against primary sources that refuted the narrowing this item recorded (the Rust-to-TypeScript direction does not fall out of wasm-bindgen for a data contract, and the Rust-to-Python direction the flush path forces was never named): schemars pinned to JSON Schema 2020-12, datamodel-code-generator with its native `--check` as the CI gate, tsify into the wasm-pack pkg with ts-rs into `libs/contracts` as the recorded exit. **The mobile half stays open** with its trigger (`apps/mobile` existing; Rust to Dart until 2026-12-30, the binding of item 19 since); section 2 carries the survey detail.
 8. The editing library.
 9. ~~The operation-log projection strategy.~~ **CLOSED 2026-08-21 by ADR-0012**, on a reproduction probe run
    against PostgreSQL 18.4 with the isolation policy in force: a maintained current-state table, replay on
@@ -696,7 +728,9 @@ Each of these is a decision that this survey must feed before it can be made wit
    older entries left behind (MAP-54). The probe also **refuted the round's own first figures**, which had
    been measured with the policy bypassed and against a log carrying a typed geometry column.
 10. The object-storage reference shape for images and its offline behaviour.
-11. The component catalog tool and the token export format. **Widened 2026-08-05:** the same ADR answers
+11. The component catalog tool and the token export format. **Narrowed back 2026-12-30:** the `@angular/aria`
+    question the next sentence adds left with Angular (ADR-0016), whose section 2 takes Base UI as the
+    primitive layer, and the token export's consumer is the React Native surface. **Widened 2026-08-05:** the same ADR answers
     whether `libs/ui` adopts **`@angular/aria`** (section 3, Angular), for new primitives, as a rebase of the
     existing ones, or not at all. It belongs here rather than in its own agenda item because all three
     answers are decisions about the component library, and the headless shape means the token rules of U1 and
@@ -774,6 +808,9 @@ Each of these is a decision that this survey must feed before it can be made wit
     at 49.9 per cent attack success with both and 100 per cent with either alone; this project's policy is
     already the transparent kind, which its own plans show by carrying the tenant predicate into the index
     condition.
+19. **The binding between the Rust core and React Native** (added 2026-12-30, foundation v0.21 and OQ-25). The
+    mobile half of the type generation that ADR-0009 section 6 leaves open, in the shape it has since Dart was
+    retired. Decided by the spike OQ-25 names, ahead of `apps/mobile`.
 
 **And one that was not an ADR but a spike, now closed:** the sync ordering strategy (a per-project version counter, a transaction-id watermark, or row versioning with a Client View Record) was decided by the SP-1 spike against measurements rather than by reading, and **ADR-0004 ratifies the per-project version**. The documented design space is Replicache's three backend strategies, whose stated ceiling for the serialized shape is about fifty pushes per second per space, comfortably above a project edited by a handful of people. *Verified 2026-07-30.*
 

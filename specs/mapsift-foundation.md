@@ -1,6 +1,6 @@
 # Mapsift Foundation
 
-> **Status:** living document, foundation v0.20 (2026-12-29). Supersedes v0.19; revisions in section 15.
+> **Status:** living document, foundation v0.21 (2026-12-30). Supersedes v0.20; revisions in section 15.
 > **Authority:** this is the single source of truth for Mapsift. Every other document
 > (PRD, ADRs, per-task specs, CLAUDE.md constraints, Linear issues) derives from this
 > file and must not contradict it. When a derived document and this file disagree, this
@@ -1148,13 +1148,13 @@ the multi-platform target is stated now as a first-class architectural objective
 ### 9.6.2 The shared logic core in Rust
 
 **Context.** There are three layers in a Mapsift client, and conflating them is what confused the design. The
-API (Django, the one backend, section 10) is the shared truth in the cloud. The UI (Angular on web, Flutter
+API (Django, the one backend, section 10) is the shared truth in the cloud. The UI (React on web and desktop, React Native
 on mobile) is presentation and is rewritten per platform. Between them sits the client logic core: the
 offline operation queue, optimistic application of an edit before the network answers, conflict detection by
 granularity (section 4), and client-side geometry (area, perimeter, buffer, validation). This core must run
 on the user's machine, offline, identically on every platform. The decision is to write it once, in Rust, and
-compile it to two targets from one source: WASM for the web (Angular) and desktop (Tauri), and a native
-library via FFI for mobile (Flutter). It is NOT a backend and NOT an orchestrator between the UI and the API;
+compile it to two targets from one source: WASM for the web and desktop (React, with Tauri as the desktop shell), and a native
+library via FFI for mobile (React Native). It is NOT a backend and NOT an orchestrator between the UI and the API;
 it is a layer inside the client, the engine under the hood, while the client as a whole talks to the API.
 
 This is a trodden path, and the closest precedent is almost a twin. 1Password wrote its shared library in
@@ -1164,8 +1164,8 @@ the web and thin clients per platform. They went to Rust because inconsistencies
 platforms over time (different behavior, features missing on one platform), the exact problem a multi-platform
 Mapsift faces, and the shared core killed it. Figma's multiplayer is in Rust. Dropbox wrote its sync engine
 (Nucleus) in Rust, encoding the sync invariants in the type system. The Rust choice also fits the workload at
-the hardware level: conflict resolution and geometry are CPU-bound, exactly where Rust beats JavaScript and
-Dart. The honest counter-precedent: Dropbox and Slack moved away from a shared cross-platform core in their
+the hardware level: conflict resolution and geometry are CPU-bound, exactly where Rust beats JavaScript.
+The honest counter-precedent: Dropbox and Slack moved away from a shared cross-platform core in their
 mobile apps and went fully native. The distinction that makes that a guardrail rather than a refutation: they
 shared layers that touched the native UI; the 1Password model (and Mapsift's) shares only the heavy logic
 core and leaves the UI fully native per platform. So the rule is: share the logic core, never the UI.
@@ -1196,9 +1196,9 @@ One Rust source, two compile targets, three UIs, and a server that carries no co
 flowchart TD
     CORE["libs/core: one Rust client core, op queue, optimistic apply, conflict detection, client geometry"]
     subgraph CLIENTS["Clients, UI rewritten per platform"]
-      WEB["Web UI: Angular"]
-      DESK["Desktop UI: Tauri and Angular"]
-      MOB["Mobile UI: Flutter"]
+      WEB["Web UI: React"]
+      DESK["Desktop UI: Tauri and React"]
+      MOB["Mobile UI: React Native"]
     end
     CORE -->|to WASM| WEB
     CORE -->|to WASM| DESK
@@ -1206,37 +1206,42 @@ flowchart TD
     CLIENTS --> API["Server: Django in Python, PostGIS for authoritative geometry, no Rust core"]
 ```
 
-### 9.6.3 Mobile UI in Flutter
+### 9.6.3 Mobile UI in React Native
 
-**Context.** With the core in Rust, the mobile UI language no longer governs logic reuse, because every
-platform consumes the same core through a binding. So the mobile UI is chosen on its own merits. React Native
-is rejected, and the reasoning matters: its only advantage would have been reusing TypeScript and the web's
-patterns, but the web is Angular, not React. Angular and React are opposite mindsets (Angular is classes,
-dependency injection, RxJS, templates, opinionated and structured; React is functional, hooks, JSX), the
-44-component Angular library does not cross to React Native at all, and with a Rust core the logic reuse
-happens through FFI, not through the UI language. React Native would only pay off if the web were also React.
-Furthermore, Angular's mindset is closer to Flutter's than to React's: both are opinionated, structured,
-strongly typed, object-oriented, component or widget-tree frameworks, so the mental transition from Angular to
-Flutter is smoother than to React. Flutter also gives pixel-identical design across iOS and Android because it
-paints its own UI with Impeller (Metal/Vulkan) rather than using each platform's native widgets, which is
-exactly the design standardization the author wants, and MapLibre has an official Flutter binding plus a
-mature Rust FFI bridge.
+**Context.** With the core in Rust, the mobile UI language does not govern logic reuse, because every
+platform consumes the same core through a binding. So the mobile UI is chosen on its own merits, and v0.21
+reverses the choice v0.4 made on them. **The v0.4 decision was Flutter, and its own reasoning named the
+condition that would undo it:** React Native was rejected because "its only advantage would have been reusing
+TypeScript and the web's patterns, but the web is Angular, not React", and "React Native would only pay off
+if the web were also React". In v0.21 the web is React (section 10), so that condition holds. What Flutter's
+case rested on beyond it was an affinity between the Angular and the Flutter mindsets, which left with
+Angular, and pixel-identical rendering across iOS and Android through a renderer of its own, which is real
+and is given up.
 
-> **Decision (closed 2026-06-23, v0.4):** the mobile UI is Flutter, consuming the Rust core via FFI. The
-> serious alternative, recorded honestly, is fully native (Swift/SwiftUI plus Kotlin/Compose), which gives
-> maximum native quality at the cost of two UI codebases and two skill sets; it is not chosen because it is
-> the opposite of one standardized design and doubles the UI work for a single mobile team. WebView approaches
-> (Capacitor, Tauri mobile) are rejected for a quality field app. Kotlin Multiplatform does not fit because it
-> would compete with the Rust core for the logic layer.
+What React Native buys here is narrower than it sounds, and the limit is part of the decision. **The
+interface is still written per platform** (9.6.2: share the logic core, never the UI). The web's component
+library is DOM and CSS and does not cross to a native view, and the map is a different engine on each side,
+MapLibre GL JS in the browser and MapLibre Native behind the React Native binding. What crosses is everything
+that is not interface: one language, the generated contract types, the design tokens, and the people and the
+tools that already work in it.
+
+> **Decision (revised 2026-12-30, v0.21; the v0.4 decision was Flutter):** the mobile UI is React Native,
+> consuming the Rust core as a native library. The interface is written for mobile and is not shared with the
+> web. **The decision is conditional on OQ-25**, the binding between the Rust core and React Native, a spike
+> that runs before `apps/mobile` is scaffolded; if it fails, this section is reopened and Flutter is the
+> recorded alternative. The alternatives v0.4 recorded stand as it recorded them: fully native
+> (Swift/SwiftUI plus Kotlin/Compose) doubles the UI work for a single mobile team, WebView approaches
+> (Capacitor, Tauri mobile) are rejected for a quality field app, and Kotlin Multiplatform would compete with
+> the Rust core for the logic layer.
 >
-> **What this buys:** standardized pixel-identical design, strong render performance, an official MapLibre
-> binding, a smoother transition from the Angular mindset, and logic reuse via FFI independent of the UI
-> language.
+> **What this buys:** three languages instead of four, since Dart leaves; one TypeScript contract generated
+> for both client surfaces, which closes the Dart half of the type generation; an official MapLibre binding
+> for React Native; and a web and a mobile surface built in one idiom.
 >
-> **What this costs:** a fourth language in the project (Rust core, Python backend, TypeScript web, Dart
-> mobile), kept contained because each has a clean non-overlapping role and the logic lives only in the core;
-> and a mobile design system rewritten in Dart mirroring @mapsift/ui, since the Angular library does not cross
-> to Flutter.
+> **What this costs:** Flutter's pixel-identical rendering, since React Native draws with each platform's own
+> views; a binding between Rust and React Native that is younger than the Flutter bridge it replaces and is
+> unproven here (OQ-25); and a mobile design system still written separately from @mapsift/ui, mirroring it
+> through the shared tokens.
 
 ### 9.6.4 The portability principle
 
@@ -1245,7 +1250,7 @@ capability layer (section 9.5): the client logic core is isolated from the prese
 behind a boundary that passes only serializable data and never live references. One rule, two payoffs: the
 same boundary discipline that lets a plugin be sandboxed is what lets the core be portable across WASM and
 FFI. The UI is rewritten per platform; the core is not. The single fatal error this prohibits is letting
-client logic fuse into the Angular code, because that closes both the portability door and the extensibility
+client logic fuse into the interface code, React or React Native, because that closes both the portability door and the extensibility
 door at once.
 
 > **Decision (closed 2026-06-23, v0.4):** client logic is isolated from UI and platform behind a
@@ -1259,13 +1264,16 @@ door at once.
 
 ### 9.6.5 Design system documentation
 
-**Context.** With 44 web components, the design system needs an isolated, versioned component catalog;
+**Context.** The design system needs an isolated, versioned component catalog (until v0.21 this sentence
+counted the 44 components of the Angular library that revision retires, and the principle never rested on
+the count);
 1Password validated this exact pattern (a design system mirrored across frontends alongside the shared core).
 The principle belongs here; the tool does not.
 
 > **Decision (closed 2026-06-23, v0.4):** the design system is documented in an isolated component catalog.
-> The concrete tool (Storybook on the Angular web, and a Flutter equivalent such as Widgetbook when mobile
-> arrives) is an ADR, not a foundation decision.
+> The concrete tool, on the web and on mobile, is an ADR, not a foundation decision. (Revised v0.21: the
+> v0.4 text named Storybook on the Angular web and a Flutter equivalent as examples, and no tool is named
+> now.)
 
 ### 9.6.6 The conflict rule: one specification, golden-tested equivalence, server authority
 
@@ -1387,11 +1395,11 @@ untangling cross-service imports.
 
 At scaffold, `apps/` contains `api` (the single Django backend: CRUD, auth, multi-tenant, background jobs,
 ordering, and the authoritative conflict resolution implemented in Python and golden-tested against the client
-core) and `web` (Angular, consuming the `@mapsift/ui` component library and `libs/core` as WASM); `libs/`
+core) and `web` (React, consuming the `@mapsift/ui` component library and `libs/core` as WASM); `libs/`
 contains `core` (the Rust logic core of
 section 9.6, compiled to WASM for web and desktop and to a native FFI library for mobile) and `ui` (the
-Angular component library built with ng-packagr, for web and desktop). The mobile app (`apps/mobile`, Flutter,
-consuming `libs/core` via FFI), the collaboration/sync server (`apps/sync`), and the desktop shell
+component library `@mapsift/ui`, shadcn/ui copied in and owned, for web and desktop). The mobile app
+(`apps/mobile`, React Native, consuming `libs/core` as a native library), the collaboration/sync server (`apps/sync`), and the desktop shell
 (`apps/desktop`, Tauri) are **not scaffolded yet**: sync waits on the section 4 model being specced and on the
 geometry spike (OQ-1); desktop waits on the web client existing and on the separate offline design (OQ-9);
 mobile waits on the web client and the core being real. The Rust core is the textbook shared lib (used by the
@@ -1402,7 +1410,7 @@ crosses through `libs/`.
 **Stack (intended, ratified by this document):** Python 3.12+, Django 5 + Channels (for WebSocket transport
 and presence; the ordering authority is PostgreSQL, see "The sync tier's role" below), django-ninja,
 Pydantic, Celery as the background job queue; mypy `--strict` with django-stubs, ruff, pytest, on the Python
-side. Angular with TypeScript strict, MapLibre GL JS, on the web side. **PostgreSQL 18** + PostGIS and Redis for
+side. React with TypeScript strict, MapLibre GL JS, on the web side. **PostgreSQL 18** + PostGIS and Redis for
 data; the **major is what is ratified and the minor always runs current**, because a major upgrade is a
 dump-and-reload event worth fixing in the constitution while a minor carries bug and security fixes that upstream
 policy says to take. The version is chosen by **remaining support runway**, since PostgreSQL supports each major
@@ -1415,10 +1423,11 @@ raster tiler for imagery, **TiTiler** (a leading choice on record, like Martin, 
 MinIO** (S3-compatible) as object storage at the same ratified-choice level. Copernicus Data Space / openEO for
 satellite imagery. Tauri for desktop.
 The shared client logic core is **Rust** (`libs/core`, section 9.6), a **client-only** core compiled to WASM
-for the Angular web and the Tauri desktop and to a native FFI library for the **Flutter** (Dart) mobile UI. It
-does not run on the server. **Polyglot by design, four languages in clean non-overlapping roles:** Rust (the
+for the React web and the Tauri desktop and to a native FFI library for the **React Native** mobile UI. It
+does not run on the server. **Polyglot by design, three languages in clean non-overlapping roles (four until
+v0.21, which retired Dart):** Rust (the
 shared client-logic core), Python (the one Django backend: truth, auth, tenant, heavy analysis, ordering, and
-the authoritative conflict resolution), TypeScript (the Angular web and desktop UI), and Dart (the Flutter
+the authoritative conflict resolution), and TypeScript (the React web and desktop UI and the React Native
 mobile UI). This is roles in different places, not duplicated backends: there is **one backend** (Django), plus
 a client-internal core. The conflict-resolution rule is specified once and implemented on both sides (the
 client's Rust core and the Python server), kept identical by golden tests (section 9.6.6), with the server
@@ -1460,9 +1469,9 @@ object storage, Copernicus/openEO, the tile servers, the sync transport) sit beh
 ```mermaid
 flowchart LR
     subgraph CLIENTS["Clients, each embeds the Rust client core"]
-      WEB["Web: Angular + core as WASM"]
-      DESK["Desktop: Tauri + Angular + core as WASM"]
-      MOB["Mobile: Flutter + core as FFI"]
+      WEB["Web: React + core as WASM"]
+      DESK["Desktop: Tauri + React + core as WASM"]
+      MOB["Mobile: React Native + core as a native library"]
     end
     subgraph SERVER["Server: Django, Python, no Rust core"]
       API["api tier, django-ninja: CRUD, auth, tenant, ordered op-flush, authoritative conflict resolution golden-tested"]
@@ -1876,7 +1885,7 @@ covered domain is not scope creep.
   does not touch. This is left open, not closed, because protecting the offline store is a hard, per-platform
   tradeoff: in the browser there is no clean place to keep a derivation key (deriving it from a password costs
   offline access when the user forgets it, and keeping it in the browser puts the key where the data is), while
-  on Tauri desktop and Flutter mobile the operating system's secure storage exists. The decision is conscious
+  on Tauri desktop and React Native mobile the operating system's secure storage exists. The decision is conscious
   and per-platform, not silence. Related to OQ-16 and to the section 9 privacy posture.
 - **OQ-18: offline authorship-proof mechanism.** The authorship rule (section 9, authoritative authorship) is
   settled; only the proof mechanism is open, and it is hard and per-platform: accepting an expired access token
@@ -1978,6 +1987,21 @@ covered domain is not scope creep.
     store, and whether a connection needs affinity), the placement of the tile reader relative to the
     database, and the balancer itself, none of which can be chosen sensibly before a deployment target exists.
   - *The gate:* measured load, or a deployment topology that forces the question.
+- **OQ-25: the binding between the Rust core and React Native (opened v0.21).** How the one Rust core reaches
+  the React Native surface: which tool generates the binding and its TypeScript, and whether the client
+  queue's record contract crosses it intact.
+  - *What is already settled.* The core compiles to a native library from the same source that compiles to
+    WASM (9.6.2), the boundary passes serializable data only (9.6.4), and the mobile surface is React Native
+    (9.6.3).
+  - *What is open, and why it is a spike rather than a choice.* The web's binding does not transfer: the
+    native library is the target 9.6.2 names for mobile, and whether the engine React Native ships can load
+    the WASM build at all was not verified on 2026-12-30. The candidate read that day is a UniFFI-based
+    generator that emits TypeScript and native modules from the Rust definitions. It is young and small
+    beside the Flutter bridge it replaces, and nothing here has run it.
+  - *The gate:* a throwaway spike that carries the client queue's open, append and reopen across the binding
+    on one iOS and one Android target, with the generated TypeScript compared against what the web's
+    generation emits. **If it fails, section 9.6.3 is reopened.** It runs before `apps/mobile` is scaffolded
+    and can run any time after the client queue is on `main`.
 
 ---
 
@@ -2366,6 +2390,35 @@ state, so the two never diverge. The procedure lives in the project's tracking s
     constitution, where it still read as a costed consequence of a closed decision. It now carries its own
     warning: no source, no date, illustration only, and Hort is the real evidence while not measuring the
     cross-runtime boundary at all.
+- **2026-12-30, foundation v0.21 (the interface runs React on every surface, and Dart leaves).** A stack
+  round, ruled by the owner on a measurement of the tree: the web held 424 lines of source and no product screen, the
+  Angular component library held 15,581 lines of which one component had a consumer, and that library was
+  itself an adaptation of the React library it is now replaced by. **No invariant changes, and nothing in the
+  client core, the server or the scope moves.** This reverses two decisions v0.4 closed, and it is recorded
+  as a reversal rather than as an edit.
+  - **Revised (section 10, the stack):** the web and desktop interface is React, where it was Angular. The
+    component library `@mapsift/ui` keeps its name and its role and becomes shadcn/ui, copied in and owned.
+  - **Revised (section 9.6.3):** the mobile interface is React Native, where it was Flutter. v0.4 rejected
+    React Native on a condition it stated itself, that it "would only pay off if the web were also React",
+    and the revision above makes that condition true. **Conditional on OQ-25.**
+  - **Revised (sections 9.6.2, 9.6.4, 9.6.5, 10 and OQ-17):** the texts and the two diagrams name the new
+    surfaces, the polyglot count is three languages, and the catalog's tool is no longer named by example.
+  - **Opened (OQ-25):** the binding between the Rust core and React Native, a gated spike.
+  - **Unchanged, and restated because it is the part most easily lost:** share the logic core, never the UI
+    (9.6.2). React on both surfaces is one idiom and one language, and it is not one interface.
+  - **Checked before deciding:** the sibling repository made the web half of this move on 2026-11-10 and
+    measured its swap at two session-days against an estimate of four to six. It refused React Native for
+    itself, having no mobile surface, so the mobile half has no precedent there. Read on 2026-12-30 from
+    search summaries and not from release pages: the MapLibre binding for React Native at 11.3.7, on the new
+    architecture only, and a UniFFI-based generator of React Native bindings on its 0.31 line.
+  - **What this costs:** the Angular library and the Angular conventions this canon had ratified are
+    discarded; Flutter's rendering is given up; and the mobile surface rests on a binding nobody here has run.
+  - **Fan-out:** ADR-0016 carries the web's shape and the path from the tree on disk, superseding ADR-0003
+    and section 2 of ADR-0002, and amending ADR-0001, ADR-0006, ADR-0009 and ADR-0010 by dated notes; the PRD moves to v0.17
+    in M3, M12, S1, S3, S4 and U12; `CLAUDE.md`, `README.md`, `specs/dependencies.md`,
+    the rules and the skills follow, and `specs/testing.md` follows at the swap. **The tree on disk is Angular until the scaffold swap of ADR-0016
+    section 10**, and every document that describes the tree says so until then. **Not re-read against this
+    version:** the PRD outside the items named, and every ADR outside the sections its note touches.
 - **2026-12-29, foundation v0.20 (delivery speed becomes a goal of the process, and rigour follows risk).** A
   method round, ruled by the owner on a measurement: 309 commits reached `main` between 2026-08-01 and
   2026-09-25, 196 of them documentation; issues finished per week fell from 13 to between 1 and 2; and no

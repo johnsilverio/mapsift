@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Four-phase debugging methodology with root cause analysis for the Mapsift monorepo (Django API, Rust core, Angular client). Use when investigating bugs, fixing test failures, or troubleshooting unexpected behavior. Emphasizes NO FIXES WITHOUT ROOT CAUSE FIRST.
+description: Four-phase debugging methodology with root cause analysis for the Mapsift monorepo (Django API, Rust core, React client). Use when investigating bugs, fixing test failures, or troubleshooting unexpected behavior. Emphasizes NO FIXES WITHOUT ROOT CAUSE FIRST.
 ---
 
 # Systematic debugging (Mapsift)
