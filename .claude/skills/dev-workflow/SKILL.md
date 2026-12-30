@@ -47,14 +47,13 @@ Every framework-owned file is created by its own generator and then edited, beca
 the installed version produces and a model writes what it remembers.
 
 ```bash
-ng g c features/<feature>/<name>     # Angular: standalone, OnPush, separate template and styles
-ng g s core/<area>/<name>
+npx shadcn@<exact-version> add <component>   # a library component, with its first consumer (ADR-0016 section 2)
 python manage.py startapp <name>     # Django
 python manage.py makemigrations <app>
 cargo new / cargo add                # Rust
 ```
 
-Never pass `--inline-template` or `--inline-style`, and never hand-write a migration.
+Never hand-write a migration.
 
 ## 4. Commits
 

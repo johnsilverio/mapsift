@@ -4,7 +4,7 @@ Toolkit for **Mapsift**, a collaborative multi-platform GIS for environmental an
 organised by unit of deploy, with **four ecosystems in non-overlapping roles**: Rust in `libs/core` (the
 shared client logic core, compiled to WASM and to FFI, and it does not run on the server), Python in
 `apps/api` (the one Django plus django-ninja backend), TypeScript in `apps/web` and `libs/ui`
-(`@mapsift/ui`), and Dart in `apps/mobile` when it exists. **No monorepo tool spans them**: each keeps its
+(`@mapsift/ui`), and in `apps/mobile` when it exists (React Native, foundation v0.21). **No monorepo tool spans them**: each keeps its
 native toolchain, and the `justfile` plus docker-compose orchestrate across.
 
 Start from `CLAUDE.md`, `specs/mapsift-foundation.md` and `specs/index.md`.
@@ -107,20 +107,20 @@ closed until it has run.
 
 ### The stack skills, which are reference rather than procedure
 
-The Angular set (`angular-component`, `angular-di`, `angular-directives`, `angular-forms`, `angular-http`,
-`angular-routing`, `angular-signals`, `angular-testing`, `angular-tooling`) and the backend set
-(`django-models`, `celery-patterns`, `pytest-django-patterns`).
+The backend set (`django-models`, `celery-patterns`, `pytest-django-patterns`). **The nine skills of the previous interface
+framework were removed on 2026-12-30** (ADR-0016), and no React set replaces them yet: a
+stack skill is written when a recurring task shows what it must carry, never ahead of it.
 
 **They are deliberately many and deliberately small.** A task about routing should pay for routing and not
-for forms, which is the whole point of tier 2: the description matches, one payload loads. Consolidating them
-into one `angular` skill would hand every task all nine payloads, which is the attention-budget failure this
+for forms, which is the whole point of tier 2: the description matches, one payload loads. Consolidating a
+stack's skills into one would hand every task every payload, which is the attention-budget failure this
 folder is organised against. If one of them fails to fire when it should, **the defect is its description**,
 and the fix is `writing-for-agents` rather than a router on top.
 
 What they do **not** carry, and what therefore has to come from elsewhere: the build order (`libs/core` then
 `libs/ui` then `apps/web`, a requirement rather than a convention), generating with the CLI before editing
-(ADR-0002), importing the library from its barrel only (ADR-0003), and the rule that client logic belongs in
-the shared core rather than in the Angular layer (C11). Those live in `.claude/rules/`, which fires when a
+(ADR-0002), importing the library from its barrel only (ADR-0016 section 2), and the rule that client logic belongs in
+the shared core rather than in the interface layer (C11). Those live in `.claude/rules/`, which fires when a
 file in that stack is opened.
 
 ### Two pairs that are easy to confuse
@@ -153,14 +153,14 @@ time and lets the copies drift.
 
 ## `rules/`, the enforcement layer
 
-Four path-scoped rules live at `.claude/rules/`: `angular.md`, `python-django.md`, `rust-core.md` and
+Four path-scoped rules live at `.claude/rules/`: `react.md`, `python-django.md`, `rust-core.md` and
 `design-system.md`. A path-scoped rule fires **before** the agent writes its first file in a stack, which is
 what makes it the right layer and also what makes a wrong one the most expensive kind of stale authority in
 the tree.
 
 **A rules file restates an ADR and decides nothing.** If a rule needs to change, the ADR is amended first
-and the rule follows, never the reverse (ADR-0002 section 5). The Angular rule is ratified by ADR-0002 and
-ADR-0003; the Python and Rust rules are not ratified by an ADR yet and remain candidates for one when they
+and the rule follows, never the reverse (ADR-0002 section 5). The React rule is ratified by ADR-0016,
+which superseded ADR-0003; the Python and Rust rules are not ratified by an ADR yet and remain candidates for one when they
 stop restating the canon and start deciding.
 
 ## `hooks/`, the enforcement layer

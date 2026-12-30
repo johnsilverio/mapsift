@@ -154,13 +154,13 @@ call: a finding here blocks.
 
 **Read [`references/canon-checks.md`](references/canon-checks.md)** and work through it. It carries what a
 violation of each invariant `I1` to `I11` and each constraint `C1` to `C14` looks like in code, the
-code-shape rules of ADR-0002, ADR-0003 and ADR-0007, and the names that must not exist. The reasoning behind
+code-shape rules of ADR-0002, ADR-0007 and ADR-0016, and the names that must not exist. The reasoning behind
 each is in the authority it cites, not in the checklist.
 
 The four this axis catches most often, worth holding in mind while reading a diff even before you open the
 reference: **a metric computed in degrees, or in UTM as an authoritative legal frame** (M5); **a tenant-owned
 table, index or foreign key that does not carry the tenant identifier the way ADR-0005 requires** (I4, C4);
-**client logic settling into the Angular or Python layer instead of the shared core** (C11); and **a path
+**client logic settling into the React or Python layer instead of the shared core** (C11); and **a path
 that discards, overwrites or silently drops a legal-weight edit, including a validation that refuses without
 retaining** (C7).
 

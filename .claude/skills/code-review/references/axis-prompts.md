@@ -86,7 +86,7 @@ which puts a credential on the command line and is refused (ADR-0002 section 5, 
 
 The four this axis catches most often: a metric computed in degrees or in UTM as an authoritative legal
 frame (M5); a tenant-owned table, index or foreign key that does not carry the tenant identifier the way
-ADR-0005 requires (I4, C4); client logic settling into the Angular or Python layer instead of the shared
+ADR-0005 requires (I4, C4); client logic settling into the React or Python layer instead of the shared
 core (C11); and a path that discards, overwrites or silently drops a legal-weight edit, including a
 validation that refuses without retaining (C7).
 

@@ -88,8 +88,8 @@ defaults to true in a TTY.
 ## Phase 4: generated contracts (any language touched)
 
 ADR-0001 section 5 and PRD M12 require the generated contracts to be regenerated in CI, with any difference
-failing the build. Two directions: the API's OpenAPI schema generates the TypeScript (later Dart) types, and
-the Rust core's types generate the TypeScript (later Dart) types across the boundary.
+failing the build. Two directions: the API's OpenAPI schema generates the TypeScript types, and
+the Rust core's types generate the TypeScript types across the boundary.
 
 ```bash
 just contracts        # regenerate what exists, and report what does not
