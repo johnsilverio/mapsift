@@ -53,7 +53,15 @@ The envelope's TypeScript type is the core-generated one. The OpenAPI-to-TypeScr
 - **A unique literal tag per union variant on the Rust side, witnessed downstream.** datamodel-code-generator degrades silently to a plain union when a discriminator is duplicated or unresolvable, so a test asserts the discriminator actually survived into the generated Pydantic model.
 - **The opaque payload's schema is confirmed against the generator.** `serde_json::Value` emits the boolean schema `true`, valid 2020-12 but a known interop risk for schema-to-code tools; if the generator mishandles it, the Rust side forces an object-form schema with `#[schemars(schema_with = ...)]` without touching serde behaviour.
 
-### 6. Rust to Dart stays open, with its trigger
+### 6. The mobile half stays open, with its trigger
+
+> **Amended (2026-12-30; foundation v0.21 section 9.6.3 and OQ-25, ADR-0016 section 9): the mobile half is no
+> longer Rust to Dart.** The mobile surface is React Native, so what stays open is the binding between the
+> Rust core and React Native and the TypeScript it emits. The flutter_rust_bridge candidate named below is
+> retired with the language, and the paragraph is kept as the record of 2026-08-05. **Section 4's
+> single-TypeScript-shape rule now reaches this half**: the spike of OQ-25 compares what the binding emits
+> against what tsify emits for the web, and two shapes for one core-contract type fail it. The trigger is
+> unchanged, `apps/mobile`, with that spike ahead of it.
 
 The Dart half of agenda item 7 remains open and is decided when `apps/mobile` exists. The leading candidate on 2026-08-05 is flutter_rust_bridge, and it is a boundary-architecture commitment (it owns the FFI layer and the generated Dart surface), not a drop-in type emitter, which is exactly why it is not decided here.
 
@@ -69,6 +77,6 @@ The conflict rule stays two implementations under golden tests (M12's deliberate
 
 **What this costs.** Three pinned tools whose versions and particularities live in `specs/dependencies.md` section 2: schemars, datamodel-code-generator (a 0.x tool whose output changes across minors and whose default formatters are becoming opt-in), and tsify, whose maintenance cadence is thin, mitigated by the recorded ts-rs exit path.
 
-**What this forecloses.** Nothing the foundation left open. The Dart half stays open by name.
+**What this forecloses.** Nothing the foundation left open. The mobile half stays open by name (section 6, as amended 2026-12-30).
 
-**What must be revisited, and when.** tsify dormancy or a failed tagged-union check triggers the section 3 exit path, recorded here as a dated note. The Dart half closes on the `apps/mobile` trigger, in its own round. A schemars default-dialect change is neutralized by the explicit pin and needs nothing.
+**What must be revisited, and when.** tsify dormancy or a failed tagged-union check triggers the section 3 exit path, recorded here as a dated note. The mobile half closes on the `apps/mobile` trigger, in its own round. A schemars default-dialect change is neutralized by the explicit pin and needs nothing.

@@ -6,6 +6,8 @@
 > scope policy, section 14, the reading guide to open questions) and in **ADR-0008 sections 2, 4 and 8**, and
 > where this document and either of them disagree, this document is the one that is wrong. What stays here
 > is the evidence, the scope map, the wave order and the spending ceiling.
+> **Amended 2026-12-30:** the interface's framework changed (foundation v0.21, ADR-0016), which adds the
+> scaffold swap to section 6.1 and changes packages 19, 29 and 35. No verdict of section 8 moved.
 > **Authority:** below the foundation, the PRD and the ADRs. Where this document and any of them disagree,
 > they win and this document is the one that is wrong.
 > **What it is not:** a roadmap with dates, a scope cut, or an architectural argument. The scope stays the
@@ -163,17 +165,36 @@ Review. Read through the Linear MCP by titles and statuses; **no issue body was 
    `.git/info/attributes` for the duration of the rebase, all thirty commits replay with no stop, and the
    result owes one tidy commit: the 2026-12-29 block sits above the branch's own lines, and the MAP-68
    line of 2026-09-25 appears twice, once as `main` has it and once as the branch corrected it. Remove the
-   attribute afterwards.
+   attribute afterwards. **Rehearsed again on 2026-12-30 against the round that carries foundation v0.21, as
+   one three-way merge of the two trees rather than a replay of thirty commits, so it names the files and
+   not the stops.** Eleven files are changed on both sides. Eight merge cleanly (`CLAUDE.md`,
+   `specs/PRD.md`, `specs/dependencies.md`, ADR-0006, ADR-0009, ADR-0010, the `orchestrate` skill and the
+   review axes' prompts) and three conflict: `specs/log.md`, which the union attribute answers,
+   `specs/index.md` at the line where both sides add an ADR, and `.claude/rules/rust-core.md`. **A clean
+   merge is not an agreement**, since the branch was written before the framework changed: its ADR-0015
+   names Dart twice (a refused alternative, and the half that "waits on ADR-0009 section 6's trigger") and
+   owes a dated note, and the docstring of its `operation-queue.spec.ts` names `ng test`. The rebase closes
+   by running the read half of ADR-0016 section 10's residue check over what the branch added.
 3. **MAP-15's owed round, critical lane.** The owner's ruling of 2026-11-04 on the refactor review
    authorized one test-only round of Window A before the pull request: a case that opens a store written
    under `contract_version` 1 as literal text, born green against `212e776` and red against the mutant the
    Craft axis measured (the key prefixes renamed on both sides). Then the pull request, **with MAP-15 and
    MAP-17 both in its title**, since the GitHub automation moves only the identifiers a title carries.
-4. **Eight dependency pull requests, 78 to 85, are open with every check green**, the Django security
-   line among them (5.2.16 to 5.2.20). Fast lane. The `api` image bakes `uv.lock`, so `just build api`
-   follows a lock change.
-5. **The rest of Wave 0**, fast lane and one at a time: items 3, 4, 6 and then 5.
-6. **Wave 1 opens** when the four facts of ADR-0008 section 8 hold. Two do (the tracker, `gh`); two do
+4. **The scaffold swap from Angular to React, standard lane, one task** (decided 2026-12-30; foundation
+   v0.21, ADR-0016 section 10). It runs after MAP-15 merges, because that branch adds two web test files to
+   the set the swap must move byte-identical, and **before any interface work**, which is why it sits ahead
+   of Wave 1's fast lane. Its acceptance is the residue check ADR-0016 section 10 gives as a command, and it
+   brings Playwright in for the WASM boundary case. Estimated at two to four session-days and measured at
+   its close.
+5. **Eight dependency pull requests, 78 to 85, are open with every check green.** The two under `apps/api`
+   are merged in the fast lane, the Django security line among them (5.2.16 to 5.2.20); the `api` image
+   bakes `uv.lock`, so `just build api` follows. **The six npm ones are bumps inside a lockfile the swap
+   regenerates, one of them of the Angular CLI itself, and are closed at the swap rather than merged.**
+6. **The rest of Wave 0**, fast lane and one at a time: items 3, 4, 6 and then 5, which the swap shrinks
+   to writing the first end-to-end journey over a Playwright that is already installed.
+7. **The spike of foundation OQ-25**, the binding between the Rust core and React Native, can run any time
+   after MAP-15 merges and must run before package 35 opens. It is a throwaway under `specs/spikes/`.
+8. **Wave 1 opens** when the four facts of ADR-0008 section 8 hold. Two do (the tracker, `gh`); two do
    not (worktree isolation, the ceiling).
 
 ## 7. The scope, as 38 work packages, and the order
@@ -201,7 +222,7 @@ it**, so a status is what the tree shows and not what a test proves. Status: B b
 | 16 | Export, receiving-body presets | J1 | A | 10, 11, 15 | M | standard | preset content |
 | 17 | Served tile path | B4, N1 | A | 1 | M | critical | tile-server ADR, MAP-55 |
 | 18 | Data sources, default imagery | B1, B3 | A | 17, 23 | M | standard | OQ-3 |
-| 19 | Web map shell, map components | U6, U11, N11 | A | 29 | M | fast | none |
+| 19 | Web map shell, map components | U6, U11, N11 | A | 29, the swap | M | fast | none |
 | 20 | Editing on MapLibre, working set | D1 to D3, T3.6, M14, M11 | A | 5, 19 | L | critical | editing-library ADR, MAP-33 |
 | 21 | Shared topology, online | D6 | A | 7, 20 | L | critical | OQ-1 |
 | 22 | Inspect, filter, insight | E1 to E3, I1 to I3 | A | 12, 17, 19 | M | fast | none |
@@ -211,13 +232,13 @@ it**, so a status is what the tree shows and not what a test proves. Status: B b
 | 26 | Analysis kit, promote | G2, G3 | A | 11, 23, 31 | XL | standard (authoritative half critical) | OQ-5, OQ-6 |
 | 27 | Collaboration interface | H1 to H3 | A | 6, 7 | M | standard | none |
 | 28 | Work output, report | J2 | A | 10, 11, 16 | L | standard | OQ-5 |
-| 29 | Design system, catalog | U1 to U5, U8 to U10, U12 | P (45 components, no tokens) | none | L | fast | catalog ADR |
+| 29 | Design system, catalog | U1 to U5, U8 to U10, U12 | A once the swap lands: the 45 Angular components are discarded and a component enters with its first consumer (ADR-0016) | the swap | L | fast | catalog ADR |
 | 30 | Layout, panels, experience level | K1, K2, U7, S8 | A | 19, 29 | M | fast | PRD 10.6, 10.7 |
 | 31 | Capability layer | T7, M11, N4 | A | 3, 4 | M | critical | none |
 | 32 | AI agent | T8 | A | 8, 31 | L | critical | OQ-19 |
 | 33 | Extensions | PRD section 3, N4 | A | 31 | XL | critical | OQ-14 |
 | 34 | Desktop shell | S3 | A | the web client | M | fast | OQ-9, OQ-21 |
-| 35 | Mobile field app | S4 to S7 | A | 5, 29 | XL | standard (S5 critical) | OQ-17, OQ-21 |
+| 35 | Mobile field app, React Native since foundation v0.21 | S4 to S7 | A | 5, 29 | XL | standard (S5 critical) | OQ-25, OQ-17, OQ-21 |
 | 36 | Operations: observability, backup, TLS | N3, N9, N10, N12 | P | none | M | fast | deployment target |
 | 37 | Privacy, internationalization, accessibility | N5 to N8 | A | 29 | M | standard | OQ-16, OQ-17 |
 | 38 | Generated contracts | M12 | P | none | S | fast | none |
@@ -229,7 +250,7 @@ wave touch disjoint files and run in parallel.
   Critical: 3 (MAP-38, MAP-53, MAP-76, MAP-37, MAP-42) | 5 (MAP-77 and MAP-18, then MAP-19, MAP-16, all
   after MAP-15 merges) | 2 with the account routes of 13. Then the part of 6 the exit needs (MAP-21,
   MAP-22) and the surface that produces an element (MAP-20), in that order behind MAP-19.
-  Fast: 29 tokens, then 19 | 36 infra (Redis, object storage, the tile server as compose services) | 38 (MAP-35).
+  Fast, behind the scaffold swap of section 6.1: 29 tokens, then 19 | 36 infra (Redis, object storage, the tile server as compose services) | 38 (MAP-35).
   **Exit:** MAP-23 green, and a signed-in user opens a project and sees a map.
 - **Wave 2, edit and collaborate.**
   Contract task first: 4. Then critical: the rest of 6 | 7 | 8 | 17 | 20 | 31. Standard: 12. Fast: 22 | 25 | 30.
@@ -273,7 +294,7 @@ returns the lane to `window`. Refusing it is deleting `.claude/agents/window-fas
 | 4 | Who merges. | The integrator merges standard and fast on green at a pinned head; the owner merges critical. | an agent is the last gate on non-critical code | any package the owner wants to read before it lands; it then moves to critical |
 | 5 | Provisional defaults for blocking open questions, recorded as data in a jurisdiction package and flagged. | Yes, for OQ-3, OQ-5, OQ-7, OQ-13, OQ-15, OQ-18. **OQ-8 needs the engineer even for a provisional value.** | a provisional rule may be wrong; because it is data (M16), correcting it is a package revision and not a rewrite | a value that would be attested to a receiving body; none is before Wave 3 |
 | 6 | MAP-15 first. | Yes: finish the owed round and merge before anything else. | half a day | none found |
-| 7 | Desktop, mobile and extensions last. | Yes. Order is backlog and the scope is unchanged. | the cross-runtime boundary (FFI, Dart generation) is met late, and it is the low-leverage axis the handoff already names | the field tablet is what the first real users need first |
+| 7 | Desktop, mobile and extensions last. | Yes. Order is backlog and the scope is unchanged. | the cross-runtime boundary (FFI, and Dart generation until foundation v0.21 retired it for the binding of OQ-25) is met late, and it is the low-leverage axis the handoff already names | the field tablet is what the first real users need first |
 | 8 | A spending ceiling per wave. | Set one before Wave 1 and measure against it at the close. | none | none |
 
 ## 9. What no agent speed removes
@@ -312,7 +333,14 @@ Ecobalance repository, and every web source in section 2.
 **Not read by anyone in this round:** `specs/testing.md` sections 2 onward, ADR-0008 section 9, the ADR
 bodies other than those named, `specs/dependencies.md`, `specs/domain-questions.md`, the task specs.
 
-**Linear, reached late on the same day:** titles, statuses and priorities of the 78 issues, through the
+**On 2026-12-30, for the React decision:** the tree was measured by `git ls-files` and line counts; the
+sibling repository's ADR-0026 was read in its header, context, sections 9 and 10 and consequences, with its
+manifest and its React rule; foundation sections 9.6 and 10, the PRD items the revision names, ADR-0003 and
+the passages of ADR-0001, 0002, 0009 and 0010 that received notes. **Not opened:** the PRD's S and U items
+in full, `specs/dependencies.md` section 3 below its headings, and any release page for a React-side
+dependency, whose versions here are another repository's manifest and search summaries.
+
+**Linear, reached late on 2026-12-29:** titles, statuses and priorities of the 78 issues, through the
 Linear MCP, and section 6.1 rests on them. No issue body was opened, so the issue identifiers the wave
 order names in section 7 are placed by title and by what the specs say of them. Of the MAP-15 branch, the
 orchestrator read the task spec's Trace and scope and the last three lines of its `specs/log.md`; its code,

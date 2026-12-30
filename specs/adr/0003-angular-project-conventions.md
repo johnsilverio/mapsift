@@ -1,9 +1,9 @@
 # ADR-0003: Angular project conventions beyond layout and generation
 
-- **Status:** accepted (2026-07-30)
+- **Status:** accepted (2026-07-30); **superseded 2026-12-30 by ADR-0016**, and kept as the record of what the Angular tree followed
 - **Deciders:** the owner, with the planning window
 - **Authority:** derives from `specs/mapsift-foundation.md` v0.12 (9.6.4, the portability principle) and `specs/PRD.md` v0.9 (U10, N7, N8). The official Angular style guide is cited as an external authority, not restated as a decision.
-- **Supersedes:** nothing. **Superseded by:** nothing.
+- **Supersedes:** nothing. **Superseded by:** [ADR-0016](0016-the-web-runs-react.md), whole. Sections 1, 4 and 5 are carried forward there by name, as its sections 3, 2 and 6. Sections 2 and 3 have no successor, because each answers a choice between two of Angular's own APIs.
 
 ---
 

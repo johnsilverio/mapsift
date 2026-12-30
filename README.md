@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/status-pre--implementation-orange" alt="Status">
   <img src="https://img.shields.io/badge/Rust-libs%2Fcore-dea584?logo=rust&logoColor=white" alt="Rust">
   <img src="https://img.shields.io/badge/Django_5.2_LTS-apps%2Fapi-092E20?logo=django&logoColor=white" alt="Django">
-  <img src="https://img.shields.io/badge/Angular-apps%2Fweb-0F0F11?logo=angular&logoColor=E23237" alt="Angular">
+  <img src="https://img.shields.io/badge/React-apps%2Fweb-0F0F11?logo=react&logoColor=61DAFB" alt="React">
   <img src="https://img.shields.io/badge/PostgreSQL_18-PostGIS-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL + PostGIS">
   <img src="https://img.shields.io/badge/platforms-web_·_desktop_·_field_tablet-555" alt="Platforms">
   <img src="https://img.shields.io/badge/license-not_yet_decided-lightgrey" alt="License">
@@ -52,7 +52,7 @@ trampling anyone. The technical depth is at the level of professional desktop GI
 environmental and land workflow is the anchor domain that guides packaging and the first users, never a
 ceiling on capability.
 
-Three surfaces, one product: a **web app**, a **desktop app** (Tauri), and a **mobile app** (Flutter,
+Three surfaces, one product: a **web app**, a **desktop app** (Tauri), and a **mobile app** (React Native,
 tablet-first for the field). The interface is rewritten per platform. The logic core is not.
 
 **The one design rule the product is measured against:** when a feature is designed, the question is not
@@ -124,11 +124,11 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph CLIENTS["Clients, UI rewritten per platform, core shared"]
-        WEB["apps/web<br/>Angular, TypeScript strict"]
+        WEB["apps/web<br/>React, TypeScript strict"]
         DESK["apps/desktop<br/>Tauri shell of the same UI<br/><i>not scaffolded yet</i>"]
-        MOB["apps/mobile<br/>Flutter, tablet-first<br/><i>not scaffolded yet</i>"]
+        MOB["apps/mobile<br/>React Native, tablet-first<br/><i>not scaffolded yet</i>"]
         CORE["<b>libs/core</b> · Rust<br/>operation queue · optimistic apply<br/>conflict detection · client geometry"]
-        UI["libs/ui · @mapsift/ui<br/>the Angular component library"]
+        UI["libs/ui · @mapsift/ui<br/>the component library"]
     end
 
     subgraph SERVER["Server, Python only, no Rust core"]
@@ -220,9 +220,9 @@ Organised by **unit of deploy, not by layer**.
 | Path | What it is | Why it exists there |
 |---|---|---|
 | `apps/api` | The one Django backend | Truth, auth, tenant isolation, background jobs, ordering, and the authoritative conflict resolution |
-| `apps/web` | The Angular web client | The full native capability floor with no install; consumes the core as WASM |
+| `apps/web` | The React web client | The full native capability floor with no install; consumes the core as WASM |
 | `libs/core` | The shared Rust client core | Operation queue, optimistic apply, optimistic conflict detection, client geometry. Compiled to WASM and to FFI. **Runs on clients only** |
-| `libs/ui` | `@mapsift/ui`, the component library | 45 primitives consumed by package name, so the product spends its energy on the domain instead of on a combobox |
+| `libs/ui` | `@mapsift/ui`, the component library | Primitives consumed by package name, so the product spends its energy on the domain instead of on a combobox |
 | `infra/` | Third-party services as compose units | PostgreSQL with PostGIS, Redis, object storage, tile servers. Things we configure, never things we write |
 | `specs/` | The authority chain | The constitution, the requirements, the ADRs, the testing method, the dependency survey |
 | `justfile` | Top-level orchestration | `just dev`, `just test`, `just lint` across four ecosystems |
@@ -231,8 +231,8 @@ Organised by **unit of deploy, not by layer**.
 shared crosses through `libs/`. A service moves to its own repository by cutting one folder, never by
 untangling cross-service imports.
 
-**Four languages, four non-overlapping roles.** Rust is the shared client core. Python is the one backend.
-TypeScript is the web and desktop interface. Dart is the mobile interface. Each ecosystem uses its own native
+**Three languages, three non-overlapping roles.** Rust is the shared client core. Python is the one backend.
+TypeScript is the interface on every surface, React on the web and the desktop and React Native on mobile. Each ecosystem uses its own native
 tooling and no single monorepo tool spans them.
 
 **What is deliberately absent, and stays absent until its gate opens:** `apps/sync`, `apps/desktop`,
@@ -245,6 +245,11 @@ against a guess, and the guess then defends itself.
 
 Read this section before you write anything. Every item here has already cost someone time, or is documented
 to cost the next person time.
+
+> **The interface's framework changed on 2026-12-30** (foundation v0.21, ADR-0016): React on the web and the
+> desktop, React Native on mobile. The tree on disk is the Angular workspace until the scaffold swap of
+> ADR-0016 section 10, so every Angular-specific note from here to the end of this document describes that
+> tree and leaves with it.
 
 **The web app must be zoneless, and this is not a style preference.** The Angular WASM integration path
 requires native async and top-level await and **errors out on a Zone.js application**. Turning Zone.js back on

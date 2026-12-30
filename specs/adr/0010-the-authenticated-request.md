@@ -51,6 +51,12 @@ The web client authenticates with Django's own session and django-ninja's `djang
 
 **What satisfies it is deliberately not decided.** In development the Angular dev server proxies the API path, which is one `proxyConfig` key on the `serve` target and one JSON file, no container and no reverse proxy. In production the requirement stands and the thing that meets it, a reverse proxy, a CDN, or something else, is chosen when a deployment target exists, which is the same trigger that already holds back `infra/compose.prod.yaml`.
 
+> **Amended (2026-12-30, ADR-0016 section 4): the requirement stands and the development mechanism changes
+> with the framework.** On React the dev server is Vite's and the proxy is its entry for the API path.
+> The sibling repository measured one trap there on Vite 8.3.7, which the scaffold swap re-measures on the
+> version it installs: the string shorthand of that entry turns `changeOrigin` on, which rewrites `Host` and
+> turns every unsafe request into a `403`, so the entry is written in the object form without it.
+
 Recording the requirement rather than the tool is the whole point: the security posture of decision 1 rests on it, and a premise that lives only in somebody's head is how a `SameSite=None` gets added one afternoon to make a demo work.
 
 ### 3. The CSRF names stay Django's, and the web client is what adapts
@@ -58,6 +64,15 @@ Recording the requirement rather than the tool is the whole point: the security 
 `withXsrfConfiguration({cookieName: 'csrftoken', headerName: 'X-CSRFToken'})` in the web client. One line, in the stack that owns the concern.
 
 **CSRF is a browser concern and only a browser concern**, which is what makes this the right side to adapt. A Tauri webview is a browser and inherits it unchanged. Flutter is not, will never see a CSRF token, and reaches this system under decision 5. Changing Django's defaults instead would move a value that every middleware, every piece of its documentation and every debugging `curl` assumes, to buy nothing.
+
+> **Amended (2026-12-30, ADR-0016 section 4): the names stay Django's and the client still adapts, and what
+> adapts is no longer a framework setting.** React ships no cross-site token mechanism, so there is no
+> default to reconfigure: the web's one `fetch` wrapper reads `csrftoken` at every unsafe request and sends
+> `X-CSRFToken`. It reads the cookie each time and never keeps the value, because signing in rotates it.
+> **The sentence about the mobile client changes its subject and keeps its point.** React Native takes
+> Flutter's place and reaches this system under decision 5. One fact about it is recorded as unverified
+> rather than assumed: its networking layer is reported to keep cookies on its own, so the mobile ADR must
+> show that the mobile client does not ride the session cookie by accident.
 
 ### 4. The mechanism lives at one point, and nothing below it knows what it is
 

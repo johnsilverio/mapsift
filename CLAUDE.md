@@ -11,8 +11,11 @@ internal by nature.
 
 Mapsift is **early**: a scaffold exists and runs (four ecosystems building, type checking and testing green,
 containerised, with the task runner and the CI gates in place) and **no product capability is built yet**.
-`specs/mapsift-foundation.md` is at **v0.20** and is the **live source of truth** (the
-constitution: the what and the why). `specs/PRD.md` is a living document at **v0.16**, and its **prose is complete**
+`specs/mapsift-foundation.md` is at **v0.21** and is the **live source of truth** (the
+constitution: the what and the why). **The interface's framework changed on 2026-12-30** (foundation v0.21,
+ADR-0016): React on the web and the desktop, React Native on mobile. **The tree on disk is still the Angular
+workspace until the scaffold swap of ADR-0016 section 10**, so the Commands section below describes Angular
+until then, and nothing new is built on it. `specs/PRD.md` is a living document at **v0.17**, and its **prose is complete**
 (Layer 1 the native capability floor with the anti-requirements and the extension catalog, Layer 2 the transversal
 system behaviors T1 to T9, Layer 3 the data model and contracts M1 to M16, Layer 4 the surfaces and platform
 S1 to S10, section 8 the non-functional requirements N1 to N12, and section 9 the design system U1 to U12; PRD
@@ -57,10 +60,10 @@ sooner" as an architectural argument. **Delivery speed is a goal of the process 
 architecture** (foundation v0.20): it is bought by how the work runs, never by cutting scope, bending an
 invariant, or thinning the rigour a legal-weight path carries.
 
-Mapsift is a **multi-platform platform** (web, desktop via Tauri, mobile via Flutter and tablet-first for the
+Mapsift is a **multi-platform platform** (web, desktop via Tauri, mobile via React Native and tablet-first for the
 field), not a single web app. Stack (ratified by the foundation): a **monorepo** with a **Django 5** backend
-(Channels, django-ninja, Pydantic, a background job queue), an **Angular** web and desktop UI (TypeScript
-strict, MapLibre GL JS), a **Flutter** mobile UI (Dart), and a **shared Rust logic core** (`libs/core`)
+(Channels, django-ninja, Pydantic, a background job queue), a **React** web and desktop UI (TypeScript
+strict, MapLibre GL JS), a **React Native** mobile UI, and a **shared Rust logic core** (`libs/core`)
 compiled to WASM (web, desktop) and to a native FFI library (mobile) and running on the clients only, on
 **PostgreSQL 18 + PostGIS** and **Redis**, with **Celery** as the background job queue. The collaboration model
 is **server-authoritative with offline support** (Figma shape), not local-first with CRDTs.
@@ -68,7 +71,7 @@ is **server-authoritative with offline support** (Figma shape), not local-first 
 ## What Mapsift is
 
 A **collaborative, multi-platform GIS for environmental analysis**: a web app, a desktop app (Tauri), and a
-mobile app (Flutter, tablet-first for field work), with the UI rewritten per platform on top of one shared
+mobile app (React Native, tablet-first for field work), with the UI rewritten per platform on top of one shared
 Rust logic core (`libs/core`). The collaboration model is **server-authoritative with offline support**: the
 server (PostgreSQL) is the source of truth and defines the order of operations; each client keeps a working
 copy and a persistent local operation queue so work continues when the network drops, and syncs on reconnect.
@@ -81,9 +84,9 @@ engineering consequence of, lives in foundation section 0.5; read it before the 
 
 ```
 clients (UI per platform, each embedding libs/core, the Rust CLIENT core)
-  web: Angular UI + core (WASM)                      server (Django, Python; no Rust core)
-  desktop: Tauri + Angular UI + core (WASM)            api tier (django-ninja): CRUD, auth, tenant,
-  mobile: Flutter UI + core (FFI)                        ordered op-flush, AUTHORITATIVE conflict
+  web: React UI + core (WASM)                        server (Django, Python; no Rust core)
+  desktop: Tauri + React UI + core (WASM)              api tier (django-ninja): CRUD, auth, tenant,
+  mobile: React Native UI + core (FFI)                   ordered op-flush, AUTHORITATIVE conflict
     core: op queue, optimistic apply,                     resolution (Python rule, golden-tested
       OPTIMISTIC conflict-detect, geometry                equal to the client core, rule versioned)
         │ flush on reconnect: transactional API ─►    PostgreSQL 18 + PostGIS (truth, ordering,
@@ -101,17 +104,17 @@ Monorepo organized by unit of deploy, not by layer.
 - `apps/`: deployables, one folder per service shipped. At scaffold: `apps/api`
   (the single Django backend: CRUD, auth, multi-tenant, Celery, ordering, and the
   authoritative conflict resolution in Python, golden-tested against the client core)
-  and `apps/web` (Angular, consuming `@mapsift/ui` and `libs/core` via WASM). Later,
+  and `apps/web` (React, consuming `@mapsift/ui` and `libs/core` via WASM). Later,
   only when the foundation reaches them:
-  `apps/mobile` (Flutter, consuming `libs/core` via FFI), `apps/sync` (collaboration
+  `apps/mobile` (React Native, consuming `libs/core` via FFI), `apps/sync` (collaboration
   server, after the section 4 sync model is specced and the geometry spike OQ-1),
   `apps/desktop` (Tauri shell of web, after the web client exists and the separate
   offline design OQ-9).
 - `libs/`: shared code, never deployed alone. At scaffold: `libs/core` (the Rust client
   logic core, compiled to WASM for web/desktop and to a native FFI library for mobile;
   the textbook shared lib, used by the web, desktop, and mobile clients, not the server)
-  and `libs/ui` (the Angular
-  component library, built with ng-packagr to `@mapsift/ui`, for web and desktop). Later:
+  and `libs/ui` (the
+  component library `@mapsift/ui`, shadcn/ui copied in and owned, for web and desktop). Later:
   `libs/contracts` (types generated from `apps/api`'s OpenAPI schema and from the
   `libs/core` Rust types, the single source of truth for the cross-language contracts).
 - `infra/`: docker-compose (dev/prod), nginx, deploy. Third-party services
@@ -127,12 +130,12 @@ Monorepo organized by unit of deploy, not by layer.
 `apps/`. Everything shared crosses through `libs/`.** A service is moved to its own
 repo by cutting one folder, never by untangling cross-service imports.
 
-Polyglot by design, four languages in clean non-overlapping roles: Rust (`libs/core`,
+Polyglot by design, three languages in clean non-overlapping roles: Rust (`libs/core`,
 the shared logic core), Python (`apps/api`, the one backend), TypeScript (`apps/web`,
-`libs/ui`, later `apps/desktop`, the Angular UI), Dart (`apps/mobile`, the Flutter UI).
+`libs/ui`, later `apps/desktop`, the React UI, and later `apps/mobile`, the React Native UI).
 Each ecosystem uses its own native tooling (Cargo for Rust; **uv** for packaging, locking
-and the interpreter itself, plus mypy `--strict`, ruff, pytest for Python; the Angular
-workspace for TypeScript; the Flutter SDK for Dart); `justfile` plus docker-compose
+and the interpreter itself, plus mypy `--strict`, ruff, pytest for Python; the web
+workspace's own tooling for TypeScript); `justfile` plus docker-compose
 orchestrate across them. No single monorepo
 tool spans them. This is roles in different places, not duplicated backends: one backend
 (Django), plus a client-internal core. The conflict-resolution rule is one specification
@@ -161,7 +164,7 @@ This is the architectural core. Get it wrong and nothing else makes sense.
 
 ## Non-negotiable constraints
 
-Derived from the foundation (v0.20, which changed no invariant). Each is load-bearing and pairs with a pass/fail acceptance test (the
+Derived from the foundation (v0.21, which changed no invariant). Each is load-bearing and pairs with a pass/fail acceptance test (the
 Hort C-equivalents). Breaking one is a regression, not a tradeoff. CI and review enforce them.
 
 - **C1, offline write path (foundation I1).** An element edit commits locally (op queue, IndexedDB/OPFS)
@@ -212,8 +215,8 @@ Hort C-equivalents). Breaking one is a regression, not a tradeoff. CI and review
   on both runtimes, and an old-client/new-server case is detected by rule version and reconciled, not lost.
 - **C11, portability and serializable boundary (foundation section 9.6.4).** Client logic lives in the shared
   core, isolated from UI and platform behind a boundary that passes only serializable data, never live
-  references; the UI is rewritten per platform, the core is not. Client logic must not fuse into the Angular
-  or Flutter code, because that closes both the portability and the extensibility doors. *Test:* the core
+  references; the UI is rewritten per platform, the core is not. Client logic must not fuse into the React
+  or React Native code, because that closes both the portability and the extensibility doors. *Test:* the core
   compiles to both WASM and a native FFI library from one source, and no UI object or live handle crosses the
   boundary.
 - **C12, idempotency and partial-failure recovery (foundation I9, section 4).** Every operation carries a
@@ -257,7 +260,7 @@ protection on the device (OQ-17), the offline authorship-proof mechanism
 (OQ-18), agent-write governance (OQ-19), legal-weight retention and project deletion, whose retention half is
 per-jurisdiction policy rather than one global period (OQ-20), and whether the shipped desktop and mobile builds
 carry product obligations the web tier does not, the clock starting on distribution and nothing distributed today
-(OQ-21), and the three operational questions opened in v0.16 and deliberately not scheduled: edge caching with a content delivery network and tile invalidation (OQ-22), rate limiting and quota (OQ-23), and horizontal scale-out with what balances in front of it (OQ-24).
+(OQ-21), the binding between the Rust core and React Native, on which the mobile framework is conditional (OQ-25), and the three operational questions opened in v0.16 and deliberately not scheduled: edge caching with a content delivery network and tile invalidation (OQ-22), rate limiting and quota (OQ-23), and horizontal scale-out with what balances in front of it (OQ-24).
 
 **Security and privacy posture (foundation section 9):** data is encrypted in transit (TLS) and at rest for
 production data; collection is minimized to what environmental analysis needs; production data never leaves
@@ -337,8 +340,8 @@ rules) is deferred to the PRD and is NOT pre-decided here.
   PRD. Do NOT pre-decide the native-kit list here.
 - **Shared Rust logic core, UI per platform (foundation section 9.6).** The client logic core (offline op
   queue, optimistic apply, conflict detection by granularity, client-side geometry) is one Rust library
-  (`libs/core`), compiled to WASM for the Angular web and Tauri desktop and to a native FFI library for the
-  Flutter mobile UI. It is a client-internal layer, not a backend and not an orchestrator. The UI is rewritten
+  (`libs/core`), compiled to WASM for the React web and Tauri desktop and to a native FFI library for the
+  React Native mobile UI. It is a client-internal layer, not a backend and not an orchestrator. The UI is rewritten
   per platform; the core is shared. The boundary passes only serializable data, never live references (the
   same boundary as the capability layer), and types are generated from the Rust types (Typeshare-class), the
   way backend types are generated from OpenAPI. Share the logic core, never the UI.
@@ -410,12 +413,12 @@ decided here.
 
 ## Stack & toolchain
 
-Monorepo: `apps/api` (the one Django backend), `apps/web` (Angular), `apps/mobile` (Flutter, later), shared
-code in `libs/` including `libs/core` (the Rust logic core). Polyglot, four languages in non-overlapping
+Monorepo: `apps/api` (the one Django backend), `apps/web` (React), `apps/mobile` (React Native, later), shared
+code in `libs/` including `libs/core` (the Rust logic core). Polyglot, three languages in non-overlapping
 roles: Rust (shared CLIENT core: op queue, optimistic apply, optimistic conflict detection, client geometry;
 compiled to WASM for web/desktop and FFI for mobile; does NOT run on the server), Python (the one backend,
-including the authoritative conflict rule, golden-tested equal to the client core), TypeScript (Angular
-web/desktop UI), Dart (Flutter mobile UI). Backend: **Python 3.13** (the foundation ratifies a 3.12+ floor and the
+including the authoritative conflict rule, golden-tested equal to the client core), TypeScript (React
+web/desktop UI and React Native mobile UI). Backend: **Python 3.13** (the foundation ratifies a 3.12+ floor and the
 survey of 2026-08-01 chose the interpreter inside it, capped by Celery's own supported list), **Django 5.2 LTS**
 (inside the ratified Django 5 line, security-supported to 2028-04-30, with one planned migration to 6.2 LTS after it
 ships in April 2027) +
@@ -423,10 +426,11 @@ Channels (WebSocket transport and presence; PostgreSQL is the ordering authority
 Celery, psycopg 3; **uv** as the packaging and lock tool; mypy `--strict` + django-stubs, ruff (lint + format),
 pytest (pytest-django, pytest-asyncio);
 pre-commit runs ruff + mypy; CI blocks on either. Versions and the reasoning behind each choice live in
-`specs/dependencies.md`, never in memory. Web/desktop UI: Angular, TypeScript strict, MapLibre GL JS,
-with a client-side editing library (Terra Draw or Geoman) for geometry editing, RxJS, signals; Tauri for
-desktop. Mobile UI: Flutter (Dart) with the official MapLibre binding, consuming `libs/core` via FFI. Core:
-Rust (Cargo), with types generated to TypeScript and Dart by a Typeshare-class tool. Data: PostgreSQL 18 +
+`specs/dependencies.md`, never in memory. Web/desktop UI: React on Vite, TypeScript strict, MapLibre GL JS,
+with a client-side editing library (Terra Draw or Geoman) for geometry editing, shadcn/ui owned as
+`@mapsift/ui`, TanStack Router and TanStack Query (ADR-0016); Tauri for
+desktop. Mobile UI: React Native with the official MapLibre binding, consuming `libs/core` via FFI, conditional
+on OQ-25. Core: Rust (Cargo), with types generated to TypeScript by a Typeshare-class tool. Data: PostgreSQL 18 +
 PostGIS, Redis (the ratified major; the minor always runs current, foundation section 10). Tiles: Martin (MVT via ST_AsMVT), TiTiler (raster), Tippecanoe/PMTiles (gated
 pre-generation). Imagery: Copernicus Data Space / openEO. CRDTs (Yjs) are demoted to a gated candidate
 (foundation OQ-2), not part of the default stack.
@@ -449,8 +453,9 @@ pre-generation). Imagery: Copernicus Data Space / openEO. CRDTs (Yjs) are demote
 >
 > When in doubt about any external dependency, **research before deciding, never guess from memory**.
 > Mapsift leans on fast-moving, particular libraries where stale knowledge is a defect, not a shortcut:
-> MapLibre GL JS and its editing libraries (Terra Draw, Geoman), the MapLibre Flutter binding, the Rust client
-> core boundary tooling (wasm-bindgen, a Typeshare-class type generator, the Rust FFI bridge for Flutter; note
+> React, Vite, shadcn/ui with Base UI, TanStack Router and TanStack Query,
+> MapLibre GL JS and its editing libraries (Terra Draw, Geoman), the MapLibre React Native binding, the Rust client
+> core boundary tooling (wasm-bindgen, a Typeshare-class type generator, the binding between the core and React Native; note
 > the core does not run on the server, so no PyO3), PostGIS Topology, django-ninja, Pydantic v2, Django
 > Channels, PostGIS spatial functions, GDAL, Martin, TiTiler,
 > Tippecanoe/PMTiles, and the Copernicus/openEO APIs (which also carry a monetary cost in processing units
@@ -505,7 +510,7 @@ foundation with nobody noticing.
 
 ## Process & tracking
 
-Authority chain: `specs/mapsift-foundation.md` (constitution, v0.20, the what and the why) → `specs/PRD.md`
+Authority chain: `specs/mapsift-foundation.md` (constitution, v0.21, the what and the why) → `specs/PRD.md`
 (the how, one layer above code) and this file (the constraints-and-behaviors digest), both derived from the
 foundation → ADRs (code-shape) → spec-per-task in git (what the agent reads to implement, shaped by
 `specs/tasks/README.md`). **The loop from a decision in the canon to a merged pull request is ratified in
@@ -578,4 +583,6 @@ The raw commands the recipes wrap, which is what CI runs inside the same images:
 `wasm-pack build --target web --out-dir pkg` in `libs/core`; `ng lint`, `ng build ui`, `ng build web` and
 `ng test --watch=false` in the Angular workspace. **The build order is a requirement rather than a
 convention:** `apps/web` resolves `@mapsift/core` to `libs/core/pkg` and `@mapsift/ui` to `dist/libs/ui`, so
-neither a web build nor a web test starts before wasm-pack and ng-packagr have run.
+neither a web build nor a web test starts before wasm-pack and ng-packagr have run. **The web commands
+and that build order describe the Angular workspace on disk, and the scaffold swap of ADR-0016 section 10
+rewrites them.**
